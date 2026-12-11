@@ -55,6 +55,9 @@ Java 21 or newer; the JAR does not include Java. It also works on Windows 8.
 |---|---|
 | <img alt="VN Music in light theme" height="400" src=".img/screen-light.png"/> | <img alt="VN Music in dark theme" height="400" src=".img/screen-dark.png"/> |
 
+## How to add a radio station from a web page  
+![How to add a radio station from a web page](.img/output.gif)
+
 ## Acknowledgements
 
 Audio playback is powered by
