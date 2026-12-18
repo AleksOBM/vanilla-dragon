@@ -15,6 +15,8 @@ MP3, FLAC, OGG, and WAV files, organizes tracks into playlists, and supports Int
 - Use the system tray icon to keep the player available while the main window is closed.
 - See a clear playback error when a stream cannot be played.
 - Automatically reconnect radio streams after temporary network or VPN interruptions.
+- Show a loading indicator while a radio stream is connecting or reconnecting.
+- Detect network changes while a stream is playing and show the loading state immediately.
 
 ## How to use
 

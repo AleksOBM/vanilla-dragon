@@ -22,6 +22,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.File
+import java.net.NetworkInterface
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
@@ -53,6 +54,7 @@ fun App(tabMovementConfig: TabMovementConfig) {
     var isSeeking by remember { mutableStateOf(false) }
     var seekDuration by remember { mutableStateOf(0L) }
     var playbackError by remember { mutableStateOf<String?>(null) }
+    var radioLoading by remember { mutableStateOf(false) }
     val seekScope = rememberCoroutineScope()
     var reconnectJob by remember { mutableStateOf<Job?>(null) }
     var playbackGeneration by remember { mutableIntStateOf(0) }
@@ -83,6 +85,7 @@ fun App(tabMovementConfig: TabMovementConfig) {
     fun reconnectRadio(track: Track) {
         if (reconnectJob?.isActive == true) return
 
+        radioLoading = true
         val generation = playbackGeneration
         reconnectJob = seekScope.launch {
             // A VPN switch can leave the old stream blocked without reporting an error.
@@ -121,6 +124,20 @@ fun App(tabMovementConfig: TabMovementConfig) {
         }
     }
 
+    fun networkSignature(): String = runCatching {
+        NetworkInterface.getNetworkInterfaces()
+            .asSequence()
+            .filter { it.isUp && !it.isLoopback }
+            .sortedBy { it.name }
+            .joinToString("|") { networkInterface ->
+                val addresses = networkInterface.interfaceAddresses
+                    .map { it.address.hostAddress }
+                    .sorted()
+                    .joinToString(",")
+                "${networkInterface.name}:$addresses"
+            }
+    }.getOrDefault("")
+
     fun playTrack(track: Track) {
         playbackGeneration++
         cancelReconnect()
@@ -134,6 +151,7 @@ fun App(tabMovementConfig: TabMovementConfig) {
         awaitingTrackRestart = true
         isSeeking = false
         manuallyStopped = false
+        radioLoading = track.streamUrl != null
         runCatching {
             audioState.player.play(track.path)
         }.onFailure {
@@ -223,12 +241,15 @@ fun App(tabMovementConfig: TabMovementConfig) {
         var endHandled = false
         var lastRadioPosition: Long? = null
         var radioStalledSince: Long? = null
+        var lastNetworkCheckAt = 0L
+        var lastNetworkSignature: String? = null
         while (true) {
             val state = audioState.player.currentPlayerState()
             val currentPosition = audioState.player.currentPosition()
             val position = currentPosition ?: 0L
             val duration = audioState.player.currentDuration() ?: 0L
             val isRadio = currentTrack?.streamUrl != null
+            val now = System.nanoTime()
 
             if (duration > 0) {
                 seekDuration = duration
@@ -254,7 +275,9 @@ fun App(tabMovementConfig: TabMovementConfig) {
                 if (state == AudioPlayerState.IDLE) {
                     currentTrack?.let(::reconnectRadio)
                 } else if (state == AudioPlayerState.PLAYING && currentPosition != null) {
-                    if (lastRadioPosition == currentPosition) {
+                    if (lastRadioPosition == null) {
+                        lastRadioPosition = currentPosition
+                    } else if (lastRadioPosition == currentPosition) {
                         if (radioStalledSince == null) {
                             radioStalledSince = System.nanoTime()
                         }
@@ -266,11 +289,28 @@ fun App(tabMovementConfig: TabMovementConfig) {
                     } else {
                         lastRadioPosition = currentPosition
                         radioStalledSince = null
+                        radioLoading = false
                     }
                 }
             } else {
                 lastRadioPosition = null
                 radioStalledSince = null
+            }
+
+            if (isRadio && !manuallyStopped && now - lastNetworkCheckAt >= 500_000_000L) {
+                val currentNetworkSignature = networkSignature()
+                if (lastNetworkSignature != null &&
+                    currentNetworkSignature != lastNetworkSignature
+                ) {
+                    // Network changes can leave the player in PLAYING without receiving data.
+                    radioLoading = true
+                    currentTrack?.let(::reconnectRadio)
+                }
+                lastNetworkSignature = currentNetworkSignature
+                lastNetworkCheckAt = now
+            } else if (!isRadio || manuallyStopped) {
+                lastNetworkSignature = null
+                lastNetworkCheckAt = 0L
             }
 
             val reachedEnd = duration > 0 && position >= duration - 150
@@ -443,6 +483,7 @@ fun App(tabMovementConfig: TabMovementConfig) {
         sliderPosition = sliderPosition,
         playerState = playerState,
         volume = volume,
+        radioLoading = radioLoading,
         playbackMode = playbackMode,
         playbackError = playbackError,
         tabMovementConfig = tabMovementConfig,
@@ -466,6 +507,7 @@ fun App(tabMovementConfig: TabMovementConfig) {
             manuallyStopped = true
             playbackGeneration++
             cancelReconnect()
+            radioLoading = false
             audioState.player.stop()
             sliderPosition = 0f
         },

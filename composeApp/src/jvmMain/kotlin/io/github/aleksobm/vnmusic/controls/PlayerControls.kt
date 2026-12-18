@@ -29,6 +29,7 @@ fun PlayerControls(
     playerState: AudioPlayerState,
     volume: Float,
     isRadio: Boolean,
+    radioLoading: Boolean,
     shuffleEnabled: Boolean,
     repeatTrack: Boolean,
     repeatPlaylist: Boolean,
@@ -131,11 +132,19 @@ fun PlayerControls(
                         enabled = duration > 0 && !isRadio
                     )
                     if (isRadio) {
-                        Text(
-                            text = "∞",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                        )
+                        if (radioLoading) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                            )
+                        } else {
+                            Text(
+                                text = "∞",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                            )
+                        }
                     } else {
                         Text(
                             text = formatTimeLong(duration),
