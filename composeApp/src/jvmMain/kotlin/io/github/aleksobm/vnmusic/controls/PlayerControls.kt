@@ -3,12 +3,18 @@
  */
 package io.github.aleksobm.vnmusic.controls
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,6 +55,16 @@ fun PlayerControls(
 ) {
     val isPlaying = playerState == AudioPlayerState.PLAYING
     val isActive = isPlaying || playerState == AudioPlayerState.PAUSED
+    val recordingTransition = rememberInfiniteTransition(label = "recording")
+    val recordingAlpha by recordingTransition.animateFloat(
+        initialValue = 1f,
+        targetValue = 0.35f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "recordingTint"
+    )
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -186,10 +202,15 @@ fun PlayerControls(
                         enabled = isRadio && (isPlaying || isRecording)
                     ) {
                         Icon(
-                            imageVector = if (isRecording) Icons.Default.Stop else Icons.Default.FiberManualRecord,
+                            imageVector = Icons.Default.FiberManualRecord,
                             contentDescription = if (isRecording) "Stop recording" else "Record radio",
-                            tint = if (isRecording) MaterialTheme.colorScheme.error
-                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                            tint = if (isRecording) {
+                                MaterialTheme.colorScheme.error.copy(alpha = recordingAlpha)
+                            } else if (isRadio && isPlaying) {
+                                MaterialTheme.colorScheme.onSurface
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+                            }
                         )
                     }
                 }
