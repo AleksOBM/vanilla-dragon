@@ -113,25 +113,27 @@ class RadioRecorder(private val config: RadioRecordingConfig) {
         url: String,
         onData: (ByteArray, Int, Long) -> Unit
     ): DecoderResult {
-        val decoder = ProcessBuilder(
-            FFMPEG,
-            "-nostdin",
-            "-hide_banner",
-            "-loglevel",
-            "error",
-            "-i",
-            url,
-            "-vn",
-            "-f",
-            "s16le",
-            "-ar",
-            SAMPLE_RATE.toString(),
-            "-ac",
-            CHANNELS.toString(),
-            "pipe:1"
-        )
-            .redirectError(ProcessBuilder.Redirect.DISCARD)
-            .start()
+        val decoder = withContext(Dispatchers.IO) {
+            ProcessBuilder(
+                FFMPEG,
+                "-nostdin",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-i",
+                url,
+                "-vn",
+                "-f",
+                "s16le",
+                "-ar",
+                SAMPLE_RATE.toString(),
+                "-ac",
+                CHANNELS.toString(),
+                "pipe:1"
+            )
+                .redirectError(ProcessBuilder.Redirect.DISCARD)
+                .start()
+        }
         decoderProcess = decoder
 
         val output = decoder.inputStream
@@ -141,9 +143,13 @@ class RadioRecorder(private val config: RadioRecordingConfig) {
 
         try {
             while (currentCoroutineContext().isActive) {
-                val available = output.available()
+                val available = withContext(Dispatchers.IO) {
+                    output.available()
+                }
                 if (available > 0) {
-                    val size = output.read(buffer, 0, min(available, buffer.size))
+                    val size = withContext(Dispatchers.IO) {
+                        output.read(buffer, 0, min(available, buffer.size))
+                    }
                     if (size > 0) {
                         val nowNanos = System.nanoTime()
                         onData(buffer, size, nowNanos)
@@ -159,9 +165,13 @@ class RadioRecorder(private val config: RadioRecordingConfig) {
                 }
             }
         } finally {
-            runCatching { output.close() }
+            withContext(Dispatchers.IO) {
+                runCatching { output.close() }
+            }
             decoder.destroyForcibly()
-            decoder.waitFor()
+            withContext(Dispatchers.IO) {
+                decoder.waitFor()
+            }
             decoderProcess = null
         }
         return DecoderResult(lastDataNanos)
