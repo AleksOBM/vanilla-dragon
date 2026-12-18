@@ -13,6 +13,7 @@ MP3, FLAC, OGG, and WAV files, organizes tracks into playlists, and supports Int
   playlist.
 - Reorder playlist tabs by dragging them.
 - Automatically scroll to newly created playlist tabs.
+- Restore the last window position on the next launch.
 - Use the system tray icon to keep the player available while the main window is closed.
 - See a clear playback error when a stream cannot be played.
 - Automatically reconnect radio streams after temporary network or VPN interruptions.

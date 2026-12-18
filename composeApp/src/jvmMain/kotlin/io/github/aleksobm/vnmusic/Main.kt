@@ -45,8 +45,15 @@ import org.jetbrains.compose.resources.painterResource
 import vnmusic.composeapp.generated.resources.Res
 import vnmusic.composeapp.generated.resources.app_icon
 import java.awt.Dimension
+import java.awt.GraphicsEnvironment
+import java.awt.MouseInfo
+import java.awt.Point
+import java.awt.Rectangle
 import java.awt.Window as AwtWindow
+import java.awt.event.ComponentAdapter
+import java.awt.event.ComponentEvent
 import java.io.File
+import java.util.prefs.Preferences
 import kotlin.time.Duration.Companion.milliseconds
 
 private val trayStartupDiagnostic = runCatching {
@@ -60,6 +67,60 @@ private val windowsAwtConfigured = Unit.apply {
     if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) {
         System.setProperty("java.awt.headless", "false")
     }
+}
+
+private object WindowPositionStore {
+    private val preferences = Preferences.userRoot().node("io/github/aleksobm/vnmusic/window")
+
+    fun load(): Point? {
+        if (!preferences.getBoolean("hasPosition", false)) return null
+        return Point(
+            preferences.getInt("x", 0),
+            preferences.getInt("y", 0)
+        )
+    }
+
+    fun save(position: Point) {
+        preferences.putBoolean("hasPosition", true)
+        preferences.putInt("x", position.x)
+        preferences.putInt("y", position.y)
+    }
+}
+
+private fun screenBounds(): List<Rectangle> =
+    GraphicsEnvironment.getLocalGraphicsEnvironment()
+        .screenDevices
+        .map { it.defaultConfiguration.bounds }
+
+private fun placeWindow(window: AwtWindow) {
+    val screens = screenBounds()
+    if (screens.isEmpty()) return
+
+    val savedPosition = WindowPositionStore.load()
+    val savedBounds = savedPosition?.let {
+        Rectangle(it.x, it.y, window.width.coerceAtLeast(1), window.height.coerceAtLeast(1))
+    }
+    val savedScreen = savedBounds?.let { bounds ->
+        screens.firstOrNull { it.intersects(bounds) }
+    }
+    val targetScreen = savedScreen ?: runCatching {
+        val pointer = MouseInfo.getPointerInfo()?.location
+        screens.firstOrNull { pointer != null && it.contains(pointer) }
+    }.getOrNull() ?: screens.first()
+    val targetPosition = savedPosition?.takeIf { savedScreen != null } ?: Point(
+        targetScreen.x + (targetScreen.width - window.width) / 2,
+        targetScreen.y + (targetScreen.height - window.height) / 2
+    )
+    val maxX = targetScreen.x + targetScreen.width - window.width
+    val maxY = targetScreen.y + targetScreen.height - window.height
+    window.setLocation(
+        targetPosition.x.coerceIn(targetScreen.x, maxX.coerceAtLeast(targetScreen.x)),
+        targetPosition.y.coerceIn(targetScreen.y, maxY.coerceAtLeast(targetScreen.y))
+    )
+}
+
+private fun saveWindowPosition(window: AwtWindow?) {
+    window?.let { WindowPositionStore.save(Point(it.x, it.y)) }
 }
 
 fun main() = application {
@@ -113,6 +174,7 @@ fun main() = application {
     }
 
     fun closeToTrayOrExit() {
+        saveWindowPosition(windowRef.value)
         if (!trayReady.value) {
             notifyTrayFailure()
             exitApplication()
@@ -191,6 +253,19 @@ fun main() = application {
     ) {
         windowRef.value = window
         window.minimumSize = Dimension(350, 500)
+        DisposableEffect(window) {
+            placeWindow(window)
+            val moveListener = object : ComponentAdapter() {
+                override fun componentMoved(event: ComponentEvent?) {
+                    saveWindowPosition(window)
+                }
+            }
+            window.addComponentListener(moveListener)
+            onDispose {
+                saveWindowPosition(window)
+                window.removeComponentListener(moveListener)
+            }
+        }
         LaunchedEffect(windowState.size) {
             TabMovementLogger.logWindowSize(
                 widthDp = windowState.size.width.value,
