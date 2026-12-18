@@ -1,6 +1,7 @@
 # Build and run
 
-VN Music requires Java 21 or newer. Check the installed version with:
+VN Music requires JDK 21. Newer JDK versions may not be supported by the current Kotlin compiler.
+Check the installed version with:
 
 ```shell
 java -version

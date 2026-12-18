@@ -16,7 +16,10 @@ import io.github.aleksobm.vnmusic.track.loadTracksFromFolder
 import io.github.kdroidfilter.composemediaplayer.audio.AudioPlayerState
 import io.github.kdroidfilter.composemediaplayer.audio.ErrorListener
 import io.github.kdroidfilter.composemediaplayer.audio.rememberAudioPlayerLiveState
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
@@ -51,6 +54,8 @@ fun App(tabMovementConfig: TabMovementConfig) {
     var seekDuration by remember { mutableStateOf(0L) }
     var playbackError by remember { mutableStateOf<String?>(null) }
     val seekScope = rememberCoroutineScope()
+    var reconnectJob by remember { mutableStateOf<Job?>(null) }
+    var playbackGeneration by remember { mutableIntStateOf(0) }
     val playerState = audioState.state
     val isSeekingState = rememberUpdatedState(isSeeking)
     val awaitingTrackRestartState = rememberUpdatedState(awaitingTrackRestart)
@@ -61,17 +66,64 @@ fun App(tabMovementConfig: TabMovementConfig) {
     DisposableEffect(audioState.player) {
         audioState.player.setOnErrorListener(object : ErrorListener {
             override fun onError(message: String?) {
-                playbackError = if (isRadioTrackState.value) {
-                    "Unable to play this radio stream. Please check that the link is correct and the stream is available."
-                } else {
-                    "Unable to play this audio file. Please check that the file is accessible and not corrupted."
+                if (!isRadioTrackState.value) {
+                    playbackError =
+                        "Unable to play this audio file. Please check that the file is accessible and not corrupted."
                 }
             }
         })
         onDispose {}
     }
 
+    fun cancelReconnect() {
+        reconnectJob?.cancel()
+        reconnectJob = null
+    }
+
+    fun reconnectRadio(track: Track) {
+        if (reconnectJob?.isActive == true) return
+
+        val generation = playbackGeneration
+        reconnectJob = seekScope.launch {
+            // A VPN switch can leave the old stream blocked without reporting an error.
+            var retryDelay = 1_000L
+            while (currentCoroutineContext().isActive &&
+                generation == playbackGeneration &&
+                currentTrack?.path == track.path &&
+                !manuallyStopped
+            ) {
+                runCatching { audioState.player.stop() }
+                delay(retryDelay.milliseconds)
+                if (!currentCoroutineContext().isActive ||
+                    generation != playbackGeneration ||
+                    currentTrack?.path != track.path ||
+                    manuallyStopped
+                ) {
+                    break
+                }
+
+                runCatching {
+                    audioState.player.play(track.path)
+                }
+                var started = false
+                repeat(30) {
+                    if (!started) {
+                        delay(100.milliseconds)
+                        if (audioState.player.currentPlayerState() == AudioPlayerState.PLAYING) {
+                            started = true
+                        }
+                    }
+                }
+                if (started) break
+                retryDelay = (retryDelay * 2).coerceAtMost(10_000L)
+            }
+            reconnectJob = null
+        }
+    }
+
     fun playTrack(track: Track) {
+        playbackGeneration++
+        cancelReconnect()
         val isSameTrack = currentTrack?.path == track.path
         currentTrack = track
         selectedTrack = track
@@ -169,10 +221,14 @@ fun App(tabMovementConfig: TabMovementConfig) {
     LaunchedEffect(currentTrack?.path, activeTab?.id, playbackMode, manuallyStopped) {
         var playbackStarted = false
         var endHandled = false
+        var lastRadioPosition: Long? = null
+        var radioStalledSince: Long? = null
         while (true) {
             val state = audioState.player.currentPlayerState()
-            val position = audioState.player.currentPosition() ?: 0L
+            val currentPosition = audioState.player.currentPosition()
+            val position = currentPosition ?: 0L
             val duration = audioState.player.currentDuration() ?: 0L
+            val isRadio = currentTrack?.streamUrl != null
 
             if (duration > 0) {
                 seekDuration = duration
@@ -194,9 +250,33 @@ fun App(tabMovementConfig: TabMovementConfig) {
                 sliderPosition = position.toFloat()
             }
 
+            if (isRadio && playbackStarted && !manuallyStopped) {
+                if (state == AudioPlayerState.IDLE) {
+                    currentTrack?.let(::reconnectRadio)
+                } else if (state == AudioPlayerState.PLAYING && currentPosition != null) {
+                    if (lastRadioPosition == currentPosition) {
+                        if (radioStalledSince == null) {
+                            radioStalledSince = System.nanoTime()
+                        }
+                        val stalledFor = System.nanoTime() - radioStalledSince
+                        if (stalledFor >= 8_000_000_000L) {
+                            currentTrack?.let(::reconnectRadio)
+                            radioStalledSince = null
+                        }
+                    } else {
+                        lastRadioPosition = currentPosition
+                        radioStalledSince = null
+                    }
+                }
+            } else {
+                lastRadioPosition = null
+                radioStalledSince = null
+            }
+
             val reachedEnd = duration > 0 && position >= duration - 150
             val playbackFinished = state == AudioPlayerState.IDLE && playbackStarted
-            if (!manuallyStopped && playbackStarted && !endHandled &&
+            // A lost radio connection must not advance the playlist like a finished file.
+            if (!isRadio && !manuallyStopped && playbackStarted && !endHandled &&
                 (reachedEnd || playbackFinished)
             ) {
                 endHandled = true
@@ -384,6 +464,8 @@ fun App(tabMovementConfig: TabMovementConfig) {
         onPrevious = ::playPrevious,
         onStop = {
             manuallyStopped = true
+            playbackGeneration++
+            cancelReconnect()
             audioState.player.stop()
             sliderPosition = 0f
         },

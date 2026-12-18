@@ -14,6 +14,7 @@ MP3, FLAC, OGG, and WAV files, organizes tracks into playlists, and supports Int
 - Reorder playlist tabs by dragging them.
 - Use the system tray icon to keep the player available while the main window is closed.
 - See a clear playback error when a stream cannot be played.
+- Automatically reconnect radio streams after temporary network or VPN interruptions.
 
 ## How to use
 
@@ -39,8 +40,7 @@ The current release page is
 
 ## Supported platforms
 
-VN Music runs as a desktop application on Linux, macOS, and Windows. The current build requires
-Java 21 or newer; the JAR does not include Java. It also works on Windows 8.
+VN Music runs as a desktop application on Linux, macOS, and Windows. The current build requires Java 21; the JAR does not include Java. It also works on Windows 8.
 
 ## Documentation
 
