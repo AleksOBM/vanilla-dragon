@@ -70,7 +70,7 @@ compose.desktop {
             }
 
             windows {
-                iconFile.set(project.file("src/jvmMain/resources/app_icon(64х64).ico"))
+                iconFile.set(project.file("src/jvmMain/resources/app/app_icon_multi.ico"))
                 menuGroup = "VN Music"
                 menu = true
             }
