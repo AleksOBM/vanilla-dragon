@@ -1,4 +1,7 @@
 theme: system
+recording:
+  directory: "~/Music/VN Music/Recordings"
+  format: flac
 logging:
   tabMovement: true
 tabs:

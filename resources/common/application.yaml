@@ -1,1 +1,4 @@
 theme: system
+recording:
+  directory: "~/Music/VN Music/Recordings"
+  format: flac

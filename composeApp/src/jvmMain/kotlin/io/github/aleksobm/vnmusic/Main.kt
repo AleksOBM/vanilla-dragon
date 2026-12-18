@@ -218,7 +218,10 @@ fun main() = application {
             )
         ) {
             Surface(modifier = Modifier.fillMaxSize()) {
-                App(tabMovementConfig = applicationConfig.tabMovement)
+                App(
+                    tabMovementConfig = applicationConfig.tabMovement,
+                    recordingConfig = applicationConfig.recording
+                )
             }
         }
 

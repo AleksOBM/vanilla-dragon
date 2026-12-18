@@ -50,6 +50,7 @@ VN Music runs as a desktop application on Linux, macOS, and Windows. The current
 - [Themes](.docs/theme.md)
 - [Tab movement parameters](.docs/tab-movement.md)
 - [Architecture](.docs/architecture.md)
+- [Radio recording](.docs/radio-recording.md)
 
 ## Screenshots
 

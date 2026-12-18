@@ -9,6 +9,8 @@ import androidx.compose.ui.draganddrop.DragAndDropTarget
 import io.github.aleksobm.vnmusic.media.DroppedMedia
 import io.github.aleksobm.vnmusic.media.extractDroppedMedia
 import io.github.aleksobm.vnmusic.playback.PlaybackMode
+import io.github.aleksobm.vnmusic.recording.RadioRecorder
+import io.github.aleksobm.vnmusic.recording.RadioRecordingConfig
 import io.github.aleksobm.vnmusic.tabs.*
 import io.github.aleksobm.vnmusic.track.Track
 import io.github.aleksobm.vnmusic.track.audioExtensions
@@ -17,6 +19,7 @@ import io.github.kdroidfilter.composemediaplayer.audio.AudioPlayerState
 import io.github.kdroidfilter.composemediaplayer.audio.ErrorListener
 import io.github.kdroidfilter.composemediaplayer.audio.rememberAudioPlayerLiveState
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -26,7 +29,10 @@ import java.net.NetworkInterface
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
-fun App(tabMovementConfig: TabMovementConfig) {
+fun App(
+    tabMovementConfig: TabMovementConfig,
+    recordingConfig: RadioRecordingConfig
+) {
     val audioState = rememberAudioPlayerLiveState()
 
     var tabs by remember { mutableStateOf<List<PlaylistTab>>(emptyList()) }
@@ -55,7 +61,10 @@ fun App(tabMovementConfig: TabMovementConfig) {
     var seekDuration by remember { mutableStateOf(0L) }
     var playbackError by remember { mutableStateOf<String?>(null) }
     var radioLoading by remember { mutableStateOf(false) }
+    var recordingError by remember { mutableStateOf<String?>(null) }
+    var recordingJob by remember { mutableStateOf<Job?>(null) }
     val seekScope = rememberCoroutineScope()
+    val radioRecorder = remember(recordingConfig) { RadioRecorder(recordingConfig) }
     var reconnectJob by remember { mutableStateOf<Job?>(null) }
     var playbackGeneration by remember { mutableIntStateOf(0) }
     val playerState = audioState.state
@@ -80,6 +89,34 @@ fun App(tabMovementConfig: TabMovementConfig) {
     fun cancelReconnect() {
         reconnectJob?.cancel()
         reconnectJob = null
+    }
+
+    fun stopRecording() {
+        radioRecorder.stop()
+        recordingJob?.cancel()
+        recordingJob = null
+    }
+
+    fun toggleRecording() {
+        val track = currentTrack ?: return
+        if (recordingJob?.isActive == true) {
+            stopRecording()
+            return
+        }
+        if (track.streamUrl == null) return
+
+        recordingError = null
+        recordingJob = seekScope.launch {
+            runCatching {
+                radioRecorder.record(track.path, track.name)
+            }.onFailure { exception ->
+                if (exception !is CancellationException) {
+                    recordingError = exception.message
+                        ?: "Unable to record this radio stream."
+                }
+            }
+            recordingJob = null
+        }
     }
 
     fun reconnectRadio(track: Track) {
@@ -139,6 +176,7 @@ fun App(tabMovementConfig: TabMovementConfig) {
     }.getOrDefault("")
 
     fun playTrack(track: Track) {
+        stopRecording()
         playbackGeneration++
         cancelReconnect()
         val isSameTrack = currentTrack?.path == track.path
@@ -504,6 +542,7 @@ fun App(tabMovementConfig: TabMovementConfig) {
         onNext = ::playNext,
         onPrevious = ::playPrevious,
         onStop = {
+            stopRecording()
             manuallyStopped = true
             playbackGeneration++
             cancelReconnect()
@@ -549,6 +588,10 @@ fun App(tabMovementConfig: TabMovementConfig) {
         },
         onTrackClick = ::playTrack,
         onTrackRemove = ::removeTrackFromActivePlaylist,
+        isRecording = recordingJob?.isActive == true,
+        recordingError = recordingError,
+        onToggleRecording = ::toggleRecording,
+        onDismissRecordingError = { recordingError = null },
         onDismissPlaybackError = { playbackError = null }
     )
 }

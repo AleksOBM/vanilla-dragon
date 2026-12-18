@@ -53,6 +53,10 @@ internal fun AppContent(
     onTabMoved: (Int, Int) -> Unit,
     onTrackClick: (Track) -> Unit,
     onTrackRemove: (Track) -> Unit,
+    isRecording: Boolean,
+    recordingError: String?,
+    onToggleRecording: () -> Unit,
+    onDismissRecordingError: () -> Unit,
     onDismissPlaybackError: () -> Unit
 ) {
     Column(
@@ -82,7 +86,11 @@ internal fun AppContent(
             onVolumeChange = onVolumeChange,
             onToggleShuffle = onToggleShuffle,
             onToggleRepeatTrack = onToggleRepeatTrack,
-            onToggleRepeatPlaylist = onToggleRepeatPlaylist
+            onToggleRepeatPlaylist = onToggleRepeatPlaylist,
+            isRecording = isRecording,
+            recordingError = recordingError,
+            onToggleRecording = onToggleRecording,
+            onDismissRecordingError = onDismissRecordingError
         )
 
         Surface(

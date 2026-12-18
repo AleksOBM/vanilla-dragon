@@ -3,6 +3,7 @@
  */
 package io.github.aleksobm.vnmusic.tabs
 
+import io.github.aleksobm.vnmusic.recording.RadioRecordingConfig
 import io.github.aleksobm.vnmusic.theme.ThemeConfig
 import org.yaml.snakeyaml.Yaml
 import org.yaml.snakeyaml.error.YAMLException
@@ -82,9 +83,13 @@ object ApplicationConfigLoader {
     private fun Map<String, Any?>.logging(): Map<String, Any?> =
         this["logging"].asStringMap()
 
+    private fun Map<String, Any?>.recording(): Map<String, Any?> =
+        this["recording"].asStringMap()
+
     private fun Map<String, Any?>.toApplicationConfig(): ApplicationConfig {
         val values = tabs()
         val logging = logging()
+        val recording = recording()
         return ApplicationConfig(
             theme = ThemeConfig.fromYaml(this["theme"] ?: "system"),
             tabMovementLoggingEnabled = logging.boolean("tabMovement", true),
@@ -103,6 +108,13 @@ object ApplicationConfigLoader {
                 ),
                 reorderPause = values.long("reorderPause", 1080).milliseconds,
                 scrollWheelStepPx = values.float("scrollWheelStepPx", 50f)
+            ),
+            recording = RadioRecordingConfig(
+                directory = recording.string(
+                    "directory",
+                    "~/Music/VN Music/Recordings"
+                ),
+                format = recording.string("format", "flac")
             )
         )
     }
@@ -112,6 +124,7 @@ object ApplicationConfigLoader {
     ): ApplicationConfig {
         val values = overrides.tabs()
         val logging = overrides.logging()
+        val recording = overrides.recording()
         return copy(
             theme = overrides["theme"]?.let(ThemeConfig::fromYaml) ?: theme,
             tabMovementLoggingEnabled = logging.boolean(
@@ -154,7 +167,19 @@ object ApplicationConfigLoader {
                     "scrollWheelStepPx",
                     tabMovement.scrollWheelStepPx
                 )
-            )
+            ),
+            recording = recording.let {
+                this@withOverrides.recording.copy(
+                    directory = it.string(
+                        "directory",
+                        this@withOverrides.recording.directory
+                    ),
+                    format = it.string(
+                        "format",
+                        this@withOverrides.recording.format
+                    )
+                )
+            }
         )
     }
 
@@ -173,6 +198,9 @@ object ApplicationConfigLoader {
             is String -> value.toBooleanStrictOrNull() ?: default
             else -> default
         }
+
+    private fun Map<String, Any?>.string(key: String, default: String): String =
+        (this[key] as? String)?.trim()?.takeIf { it.isNotEmpty() } ?: default
 
     private fun Any?.numberValue(): Number? =
         this as? Number ?: (this as? String)?.toDoubleOrNull()

@@ -43,11 +43,14 @@ fun PlayerControls(
     onVolumeChange: (Float) -> Unit,
     onToggleShuffle: () -> Unit,
     onToggleRepeatTrack: () -> Unit,
-    onToggleRepeatPlaylist: () -> Unit
+    onToggleRepeatPlaylist: () -> Unit,
+    isRecording: Boolean,
+    recordingError: String?,
+    onToggleRecording: () -> Unit,
+    onDismissRecordingError: () -> Unit
 ) {
     val isPlaying = playerState == AudioPlayerState.PLAYING
     val isActive = isPlaying || playerState == AudioPlayerState.PAUSED
-    val showRecordingOptions = remember { mutableStateOf(false) }
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -181,13 +184,13 @@ fun PlayerControls(
                     }
 
                     IconButton(
-                        onClick = { showRecordingOptions.value = true },
-                        enabled = isRadio && isPlaying
+                        onClick = onToggleRecording,
+                        enabled = isRadio && (isPlaying || isRecording)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.FiberManualRecord,
-                            contentDescription = "Record radio",
-                            tint = if (isRadio && isPlaying) MaterialTheme.colorScheme.error
+                            imageVector = if (isRecording) Icons.Default.Stop else Icons.Default.FiberManualRecord,
+                            contentDescription = if (isRecording) "Stop recording" else "Record radio",
+                            tint = if (isRecording) MaterialTheme.colorScheme.error
                             else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
                         )
                     }
@@ -204,18 +207,14 @@ fun PlayerControls(
         }
     }
 
-    if (showRecordingOptions.value) {
+    recordingError?.let { error ->
         AlertDialog(
-            onDismissRequest = { showRecordingOptions.value = false },
-            title = { Text("Radio recording") },
-            text = {
-                Text(
-                    "Recording is not implemented yet. FFmpeg is required to capture and encode the stream."
-                )
-            },
+            onDismissRequest = onDismissRecordingError,
+            title = { Text("Recording error") },
+            text = { Text(error) },
             confirmButton = {
-                TextButton(onClick = { showRecordingOptions.value = false }) {
-                    Text("Close")
+                TextButton(onClick = onDismissRecordingError) {
+                    Text("OK")
                 }
             }
         )
