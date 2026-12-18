@@ -67,6 +67,8 @@ fun PlaylistTabs(
     val coroutineScope = rememberCoroutineScope()
     var previewTargetIndex by remember { mutableStateOf<Int?>(null) }
     val latestTabs by rememberUpdatedState(tabs)
+    val tabIds = remember(tabs) { tabs.map { it.id } }
+    val previousTabIdsState = remember { mutableStateOf<List<String>?>(null) }
     val displayedTabs = if (draggedTabId != null && previewTargetIndex != null) {
         val sourceIndex = tabs.indexOfFirst { it.id == draggedTabId }
         if (sourceIndex >= 0) {
@@ -85,6 +87,20 @@ fun PlaylistTabs(
     val displayedActiveIndex = displayedTabs.indexOfFirst { it.id == activeTabId }
     val latestOnTabMoved by rememberUpdatedState(onTabMoved)
     val latestOnTabSelected by rememberUpdatedState(onTabSelected)
+
+    LaunchedEffect(tabIds) {
+        val previousTabIds = previousTabIdsState.value
+        val firstTabId = tabIds.firstOrNull()
+        val newTabWasAddedAtStart = firstTabId != null &&
+                previousTabIds != null &&
+                firstTabId !in previousTabIds
+        if (newTabWasAddedAtStart) {
+            // A newly prepended tab must be fully visible at the left edge.
+            withFrameNanos { }
+            listState.animateScrollToItem(0)
+        }
+        previousTabIdsState.value = tabIds
+    }
 
     LaunchedEffect(draggedTabId, previewTargetIndex) {
         val activeDraggedTabId = draggedTabId ?: return@LaunchedEffect
