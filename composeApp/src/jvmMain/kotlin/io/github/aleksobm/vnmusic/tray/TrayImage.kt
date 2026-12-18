@@ -80,8 +80,10 @@ internal fun prepareTrayImage(source: Image): BufferedImage {
         return createDefaultMusicTrayImage()
     }
 
-    // Keep a small transparent margin after removing the PNG's oversized padding.
-    val margin = 8
+    // Windows tray slots are small, so keep less transparent padding there.
+    val isWindows = System.getProperty("os.name")
+        .startsWith("Windows", ignoreCase = true)
+    val margin = if (isWindows) 2 else 8
     left = (left - margin).coerceAtLeast(0)
     top = (top - margin).coerceAtLeast(0)
     right = (right + margin).coerceAtMost(sourceWidth)
@@ -106,6 +108,7 @@ internal fun resizeTrayIcon(source: Image, size: Dimension): BufferedImage {
         graphics.setRenderingHint(
             RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON
         )
+        // The supplied tray icon already contains its own background and border.
         graphics.drawImage(source, 0, 0, size.width, size.height, null)
     } finally {
         graphics.dispose()

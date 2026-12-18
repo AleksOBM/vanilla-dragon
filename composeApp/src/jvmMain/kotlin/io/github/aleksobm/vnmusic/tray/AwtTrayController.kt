@@ -4,26 +4,19 @@
 package io.github.aleksobm.vnmusic.tray
 
 import io.github.aleksobm.vnmusic.linux.TrayController
-import io.github.aleksobm.vnmusic.linux.createTrayMenu
-import io.github.aleksobm.vnmusic.linux.showDismissiblePopup
 import java.awt.Image
-import java.awt.MouseInfo
+import java.awt.MenuItem
+import java.awt.PopupMenu
 import java.awt.SystemTray
 import java.awt.TrayIcon
-import java.awt.event.MouseAdapter
-import java.awt.event.MouseEvent
 import java.io.File
-import javax.swing.JPopupMenu
-import javax.swing.JWindow
-import javax.swing.SwingUtilities
 
 internal class AwtTrayController(
     private val onShow: () -> Unit,
     private val onExit: () -> Unit,
-    private val darkTheme: () -> Boolean
+    private val playbackActions: TrayPlaybackActions
 ) : TrayController {
     private var trayIcon: TrayIcon? = null
-    private var popupAnchor: JWindow? = null
 
     override fun install(image: Image): Boolean {
         if (!SystemTray.isSupported()) {
@@ -34,29 +27,29 @@ internal class AwtTrayController(
         return try {
             val systemTray = SystemTray.getSystemTray()
             val traySize = systemTray.trayIconSize
-            val popup = createTrayMenu(
-                darkTheme = darkTheme(),
-                onShow = {
-                    hidePopup()
-                    onShow()
-                },
-                onExit = {
-                    hidePopup()
-                    onExit()
-                }
-            )
+            val popup = PopupMenu().apply {
+                add(MenuItem("Play").also { item ->
+                    item.addActionListener { playbackActions.onPlay() }
+                })
+                add(MenuItem("Pause").also { item ->
+                    item.addActionListener { playbackActions.onPause() }
+                })
+                add(MenuItem("Stop").also { item ->
+                    item.addActionListener { playbackActions.onStop() }
+                })
+                addSeparator()
+                add(MenuItem("Show").also { item ->
+                    item.addActionListener { onShow() }
+                })
+                addSeparator()
+                add(MenuItem("Exit").also { item ->
+                    item.addActionListener { onExit() }
+                })
+            }
             val icon = TrayIcon(resizeTrayIcon(image, traySize), "VN Music").apply {
                 isImageAutoSize = false
+                popupMenu = popup
                 addActionListener { onShow() }
-                addMouseListener(object : MouseAdapter() {
-                    override fun mousePressed(event: MouseEvent) {
-                        showPopup(event, popup)
-                    }
-
-                    override fun mouseReleased(event: MouseEvent) {
-                        showPopup(event, popup)
-                    }
-                })
             }
 
             systemTray.add(icon)
@@ -107,21 +100,6 @@ internal class AwtTrayController(
             runCatching { SystemTray.getSystemTray().remove(icon) }
         }
         trayIcon = null
-        hidePopup()
-    }
-
-    private fun showPopup(event: MouseEvent, popup: JPopupMenu) {
-        if (!SwingUtilities.isRightMouseButton(event) && !event.isPopupTrigger) return
-        val location = MouseInfo.getPointerInfo()?.location ?: return
-        popupAnchor = showDismissiblePopup(popup, location.x, location.y)
-    }
-
-    private fun hidePopup() {
-        popupAnchor?.let { anchor ->
-            anchor.isVisible = false
-            anchor.dispose()
-        }
-        popupAnchor = null
     }
 }
 

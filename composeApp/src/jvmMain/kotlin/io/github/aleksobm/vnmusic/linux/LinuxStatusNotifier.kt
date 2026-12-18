@@ -8,6 +8,7 @@ import org.freedesktop.dbus.connections.impl.DBusConnectionBuilder
 import org.freedesktop.dbus.interfaces.DBusInterface
 import org.freedesktop.dbus.interfaces.Properties
 import org.freedesktop.dbus.types.Variant
+import io.github.aleksobm.vnmusic.tray.TrayPlaybackActions
 import java.awt.*
 import java.awt.event.AWTEventListener
 import java.awt.event.MouseEvent
@@ -19,7 +20,11 @@ import javax.swing.event.PopupMenuListener
 internal fun createTrayMenu(
     darkTheme: Boolean,
     onShow: () -> Unit,
-    onExit: () -> Unit
+    onExit: () -> Unit,
+    onPlay: () -> Unit,
+    onPause: () -> Unit,
+    onStop: () -> Unit,
+    onDismiss: () -> Unit
 ): JPopupMenu {
     val background = if (darkTheme) Color(45, 45, 45) else Color(250, 250, 250)
     val foreground = if (darkTheme) Color(235, 235, 235) else Color(35, 35, 35)
@@ -38,7 +43,13 @@ internal fun createTrayMenu(
         this.background = background
         this.foreground = foreground
         this.border = BorderFactory.createLineBorder(border)
+        add(styledItem("Play", onPlay))
+        add(styledItem("Pause", onPause))
+        add(styledItem("Stop", onStop))
+        addSeparator()
         add(styledItem("Show", onShow))
+        addSeparator()
+        add(styledItem("←", onDismiss))
         addSeparator()
         add(styledItem("Exit", onExit))
     }
@@ -48,7 +59,8 @@ internal fun showDismissiblePopup(popup: JPopupMenu, x: Int, y: Int): JWindow {
     val popupSize = popup.preferredSize
     val anchor = JWindow().apply {
         setSize(1, 1)
-        setLocation(x, y - popupSize.height)
+        // Leave a small gap so the menu does not overlap the tray cursor.
+        setLocation(x, y - popupSize.height - 8)
         isAlwaysOnTop = true
         isVisible = true
     }
@@ -111,7 +123,8 @@ interface StatusNotifierItem : DBusInterface, Properties {
 internal class StatusNotifierService(
     private val onShow: () -> Unit,
     private val onExit: () -> Unit,
-    private val darkTheme: () -> Boolean
+    private val darkTheme: () -> Boolean,
+    private val playbackActions: TrayPlaybackActions
 ) : TrayController {
     private companion object {
         const val BUS_NAME = "io.github.aleksobm.vnmusic"
@@ -237,7 +250,20 @@ internal class StatusNotifierService(
                 onExit = {
                     hideMenu()
                     onExit()
-                }
+                },
+                onPlay = {
+                    hideMenu()
+                    playbackActions.onPlay()
+                },
+                onPause = {
+                    hideMenu()
+                    playbackActions.onPause()
+                },
+                onStop = {
+                    hideMenu()
+                    playbackActions.onStop()
+                },
+                onDismiss = ::hideMenu
             )
             val pointer = MouseInfo.getPointerInfo()?.location
             val popupX = if (x != 0 || y != 0) x else pointer?.x ?: 0

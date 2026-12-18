@@ -114,6 +114,7 @@ object ApplicationConfigLoader {
                     "directory",
                     "~/Music/VN Music/Recordings"
                 ),
+                ffmpegPath = recording.string("ffmpegPath", "ffmpeg"),
                 format = recording.string("format", "flac")
             )
         )
@@ -173,6 +174,10 @@ object ApplicationConfigLoader {
                     directory = it.string(
                         "directory",
                         this@withOverrides.recording.directory
+                    ),
+                    ffmpegPath = it.string(
+                        "ffmpegPath",
+                        this@withOverrides.recording.ffmpegPath
                     ),
                     format = it.string(
                         "format",

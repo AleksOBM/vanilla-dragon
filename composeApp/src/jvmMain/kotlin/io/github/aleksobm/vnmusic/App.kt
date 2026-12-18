@@ -12,6 +12,7 @@ import io.github.aleksobm.vnmusic.playback.PlaybackMode
 import io.github.aleksobm.vnmusic.recording.RadioRecorder
 import io.github.aleksobm.vnmusic.recording.RadioRecordingConfig
 import io.github.aleksobm.vnmusic.tabs.*
+import io.github.aleksobm.vnmusic.tray.TrayPlaybackActions
 import io.github.aleksobm.vnmusic.track.Track
 import io.github.aleksobm.vnmusic.track.audioExtensions
 import io.github.aleksobm.vnmusic.track.loadTracksFromFolder
@@ -29,9 +30,10 @@ import java.net.NetworkInterface
 import kotlin.time.Duration.Companion.milliseconds
 
 @Composable
-fun App(
+internal fun App(
     tabMovementConfig: TabMovementConfig,
-    recordingConfig: RadioRecordingConfig
+    recordingConfig: RadioRecordingConfig,
+    trayPlaybackActions: TrayPlaybackActions
 ) {
     val audioState = rememberAudioPlayerLiveState()
 
@@ -95,6 +97,16 @@ fun App(
         radioRecorder.stop()
         recordingJob?.cancel()
         recordingJob = null
+    }
+
+    fun stopPlayback() {
+        stopRecording()
+        manuallyStopped = true
+        playbackGeneration++
+        cancelReconnect()
+        radioLoading = false
+        audioState.player.stop()
+        sliderPosition = 0f
     }
 
     fun toggleRecording() {
@@ -351,11 +363,12 @@ fun App(
                 lastNetworkCheckAt = 0L
             }
 
-            val reachedEnd = duration > 0 && position >= duration - 150
-            val playbackFinished = state == AudioPlayerState.IDLE && playbackStarted
+            // A seek near the end is not completion; advance only after the player becomes idle.
+            val playbackFinished =
+                state == AudioPlayerState.IDLE && playbackStarted && !isSeekingState.value
             // A lost radio connection must not advance the playlist like a finished file.
             if (!isRadio && !manuallyStopped && playbackStarted && !endHandled &&
-                (reachedEnd || playbackFinished)
+                playbackFinished
             ) {
                 endHandled = true
                 val tracks = activeTab?.tracks.orEmpty()
@@ -514,6 +527,30 @@ fun App(
         }
     }
 
+    val trayPlayAction = rememberUpdatedState {
+        when (playerState) {
+            AudioPlayerState.PLAYING -> Unit
+            AudioPlayerState.PAUSED -> audioState.player.play()
+            else -> currentTrack?.let(::playTrack)
+        }
+    }
+    val trayPauseAction = rememberUpdatedState {
+        if (playerState == AudioPlayerState.PLAYING) {
+            audioState.player.pause()
+        }
+    }
+    val trayStopAction = rememberUpdatedState(::stopPlayback)
+    DisposableEffect(trayPlaybackActions) {
+        trayPlaybackActions.onPlay = { trayPlayAction.value() }
+        trayPlaybackActions.onPause = { trayPauseAction.value() }
+        trayPlaybackActions.onStop = { trayStopAction.value() }
+        onDispose {
+            trayPlaybackActions.onPlay = {}
+            trayPlaybackActions.onPause = {}
+            trayPlaybackActions.onStop = {}
+        }
+    }
+
     AppContent(
         tabs = tabs,
         activeTabIndex = activeTabIndex,
@@ -544,15 +581,7 @@ fun App(
         },
         onNext = ::playNext,
         onPrevious = ::playPrevious,
-        onStop = {
-            stopRecording()
-            manuallyStopped = true
-            playbackGeneration++
-            cancelReconnect()
-            radioLoading = false
-            audioState.player.stop()
-            sliderPosition = 0f
-        },
+        onStop = ::stopPlayback,
         onVolumeChange = { value ->
             volume = value
             audioState.player.setVolume(value)

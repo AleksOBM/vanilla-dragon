@@ -1,4 +1,5 @@
 theme: system
 recording:
   directory: "~/Music/VN Music/Recordings"
+  ffmpegPath: ffmpeg
   format: flac

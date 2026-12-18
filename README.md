@@ -15,6 +15,9 @@ MP3, FLAC, OGG, and WAV files, organizes tracks into playlists, and supports Int
 - Automatically scroll to newly created playlist tabs.
 - Restore the last window position on the next launch.
 - Use the system tray icon to keep the player available while the main window is closed.
+- Use the supplied high-contrast tray icon consistently on all supported platforms.
+- Use native platform tray integration where supported.
+- Control playback from the tray menu.
 - See a clear playback error when a stream cannot be played.
 - Automatically reconnect radio streams after temporary network or VPN interruptions.
 - Show a loading indicator while a radio stream is connecting or reconnecting.
@@ -47,6 +50,13 @@ The current release page is
 
 VN Music runs as a desktop application on Linux, macOS, and Windows. The current build requires Java 21; the JAR does not include Java. It also works on Windows 8.
 
+## Radio recording
+
+Radio recording requires FFmpeg and does not work without it. Download FFmpeg from the
+[official website](https://ffmpeg.org/download.html), then install it separately or configure
+its executable path in `application.yaml`. See the [FFmpeg setup guide](.docs/ffmpeg.md) for
+detailed instructions.
+
 ## Documentation
 
 - [Build and run](.docs/build-and-run.md)
@@ -54,6 +64,7 @@ VN Music runs as a desktop application on Linux, macOS, and Windows. The current
 - [Tab movement parameters](.docs/tab-movement.md)
 - [Architecture](.docs/architecture.md)
 - [Radio recording](.docs/radio-recording.md)
+- [FFmpeg setup](.docs/ffmpeg.md)
 
 ## Screenshots
 

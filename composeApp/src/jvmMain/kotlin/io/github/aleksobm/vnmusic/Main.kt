@@ -16,11 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toAwtImage
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.WindowPosition
@@ -34,6 +30,7 @@ import io.github.aleksobm.vnmusic.theme.isSystemDarkTheme
 import io.github.aleksobm.vnmusic.theme.ThemeMode
 import io.github.aleksobm.vnmusic.tray.AwtTrayController
 import io.github.aleksobm.vnmusic.tray.FallbackTrayController
+import io.github.aleksobm.vnmusic.tray.TrayPlaybackActions
 import io.github.aleksobm.vnmusic.tray.createDefaultMusicTrayImage
 import io.github.aleksobm.vnmusic.tray.loadTrayImageResource
 import io.github.aleksobm.vnmusic.tray.prepareTrayImage
@@ -147,6 +144,7 @@ fun main() = application {
     }
     val windowRef = remember { mutableStateOf<AwtWindow?>(null) }
     val trayReady = remember { mutableStateOf(false) }
+    val trayPlaybackActions = remember { TrayPlaybackActions() }
     val closeScope = rememberCoroutineScope()
     val isLinux = remember {
         System.getProperty("os.name").contains("linux", ignoreCase = true)
@@ -197,40 +195,32 @@ fun main() = application {
     trayController = remember {
         if (isLinux) {
             FallbackTrayController(
+                // KDE handles StatusNotifier events and transparency more reliably than AWT.
                 primary = StatusNotifierService(
                     onShow = ::restoreWindow,
                     onExit = ::exitApplication,
-                    darkTheme = { useDarkTheme.value }
+                    darkTheme = { useDarkTheme.value },
+                    playbackActions = trayPlaybackActions
                 ),
                 fallback = AwtTrayController(
                     onShow = ::restoreWindow,
                     onExit = ::exitApplication,
-                    darkTheme = { useDarkTheme.value }
+                    playbackActions = trayPlaybackActions
                 )
             )
         } else {
             AwtTrayController(
                 onShow = ::restoreWindow,
                 onExit = ::exitApplication,
-                darkTheme = { useDarkTheme.value }
+                playbackActions = trayPlaybackActions
             )
         }
     }
     val darkTheme = useDarkTheme.value
-    val appIconPainter = painterResource(Res.drawable.app_icon)
-    val trayDensity = LocalDensity.current
-    val trayImage = remember(darkTheme, appIconPainter, trayDensity) {
+    val trayImage = remember {
         runCatching {
-            val source = if (darkTheme) {
-                loadTrayImageResource()
-            } else {
-                appIconPainter.toAwtImage(
-                    trayDensity,
-                    LayoutDirection.Ltr,
-                    Size(64f, 64f)
-                )
-            }
-            prepareTrayImage(source)
+            // Use the supplied tray asset consistently across every platform and theme.
+            prepareTrayImage(loadTrayImageResource())
         }.getOrElse {
             createDefaultMusicTrayImage()
         }
@@ -295,7 +285,8 @@ fun main() = application {
             Surface(modifier = Modifier.fillMaxSize()) {
                 App(
                     tabMovementConfig = applicationConfig.tabMovement,
-                    recordingConfig = applicationConfig.recording
+                    recordingConfig = applicationConfig.recording,
+                    trayPlaybackActions = trayPlaybackActions
                 )
             }
         }

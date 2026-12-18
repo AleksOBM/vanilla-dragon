@@ -16,6 +16,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 data class RadioRecordingConfig(
     val directory: String = "~/Music/VN Music/Recordings",
+    val ffmpegPath: String = "ffmpeg",
     val format: String = "flac"
 )
 
@@ -42,12 +43,13 @@ class RadioRecorder(private val config: RadioRecordingConfig) {
             "Only FLAC recording is supported"
         }
 
+        val ffmpeg = resolveFfmpegPath()
         val directory = resolveDirectory(config.directory)
         Files.createDirectories(directory)
         val output = directory.resolve(
             "${safeFileName(stationName)}_${LocalDateTime.now().format(FILE_TIME_FORMAT)}.flac"
         )
-        val encoder = startEncoder(output)
+        val encoder = startEncoder(ffmpeg, output)
         encoderProcess = encoder
 
         val pcmInput = encoder.outputStream
@@ -115,7 +117,7 @@ class RadioRecorder(private val config: RadioRecordingConfig) {
     ): DecoderResult {
         val decoder = withContext(Dispatchers.IO) {
             ProcessBuilder(
-                FFMPEG,
+                resolveFfmpegPath(),
                 "-nostdin",
                 "-hide_banner",
                 "-loglevel",
@@ -190,9 +192,9 @@ class RadioRecorder(private val config: RadioRecordingConfig) {
         }
     }
 
-    private fun startEncoder(output: Path): Process =
+    private fun startEncoder(ffmpeg: String, output: Path): Process =
         ProcessBuilder(
-            FFMPEG,
+            ffmpeg,
             "-y",
             "-nostdin",
             "-hide_banner",
@@ -212,6 +214,17 @@ class RadioRecorder(private val config: RadioRecordingConfig) {
         )
             .redirectError(ProcessBuilder.Redirect.DISCARD)
             .start()
+
+    private fun resolveFfmpegPath(): String {
+        val path = config.ffmpegPath.trim()
+        return when {
+            path.isEmpty() -> FFMPEG
+            path == "~" -> Paths.get(System.getProperty("user.home")).toString()
+            path.startsWith("~/") ->
+                Paths.get(System.getProperty("user.home"), path.substring(2)).toString()
+            else -> path
+        }
+    }
 
     private fun writeSilence(output: java.io.OutputStream, durationMillis: Long) {
         val bytesPerSecond = SAMPLE_RATE * CHANNELS * BYTES_PER_SAMPLE
