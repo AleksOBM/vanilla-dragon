@@ -459,7 +459,10 @@ fun App(
             )
             tabs = tabs.toMutableList().also { it[activeTabIndex] = updatedTab }
         }
-        existingTrack?.let { selectedTrack = it }
+        // Keep the playback cursor when adding duplicates to another playlist.
+        if (currentTrack == null) {
+            existingTrack?.let { selectedTrack = it }
+        }
         return true
     }
 
