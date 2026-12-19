@@ -1,4 +1,4 @@
-rootProject.name = "VNMusic"
+rootProject.name = "VanillaDragon"
 enableFeaturePreview("TYPESAFE_PROJECT_ACCESSORS")
 
 pluginManagement {

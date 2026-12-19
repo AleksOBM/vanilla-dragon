@@ -1,17 +1,17 @@
 # Radio recording
 
-VN Music records radio streams through FFmpeg, independently of the player volume and microphone.
+Vanilla Dragon records radio streams through FFmpeg, independently of the player volume and microphone.
 The stream is decoded to PCM and encoded to FLAC. During a connection interruption, silence is
 written until the stream becomes available again.
 
-FFmpeg must be installed. By default, VN Music searches for `ffmpeg` in `PATH`. A custom
+FFmpeg must be installed. By default, Vanilla Dragon searches for `ffmpeg` in `PATH`. A custom
 executable path can be configured:
 
 Configure the destination in `application.yaml`:
 
 ```yaml
 recording:
-  directory: "~/Music/VN Music/Recordings"
+  directory: "~/Music/Vanilla Dragon/Recordings"
   ffmpegPath: "C:/ffmpeg/bin/ffmpeg.exe"
   format: flac
 ```

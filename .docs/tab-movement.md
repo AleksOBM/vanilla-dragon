@@ -8,7 +8,7 @@ The following table documents every supported YAML parameter and its default val
 
 | YAML parameter | Default | Purpose |
 |---|---:|---|
-| `logging.tabMovement` | `true` | Writes tab movement diagnostics to `~/VN Music/tab-movement.log`. |
+| `logging.tabMovement` | `true` | Writes tab movement diagnostics to `~/Vanilla Dragon/tab-movement.log`. |
 | `tabs.allowMoveLeft` | `true` | Allows preview reordering toward the left when enabled. |
 | `tabs.allowMoveRight` | `true` | Allows preview reordering toward the right when enabled. |
 | `tabs.maxTabWidthDp` | `280 dp` | Maximum width of a tab before its title is shortened. |
@@ -100,7 +100,7 @@ viewport is narrow.
 
 ## Diagnostics
 
-Tab dragging diagnostics are appended to `~/VN Music/tab-movement.log`. The log contains the
+Tab dragging diagnostics are appended to `~/Vanilla Dragon/tab-movement.log`. The log contains the
 current application window size in dp and px as `WINDOW` records, including detected resizes,
 active movement settings, cursor coordinates, dragged-tab position, viewport bounds, visible tab
 positions, neighboring-tab geometry, and preview decisions for each drag. Scroll corrections are

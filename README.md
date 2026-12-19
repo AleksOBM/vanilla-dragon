@@ -1,8 +1,8 @@
-# VN Music
+# Vanilla Dragon
 
 <img alt="app_icon.png" height="100" src="composeApp/src/jvmMain/composeResources/drawable/app_icon.png" width="100"/>
 
-VN Music is a desktop audio player built with Kotlin and Compose Multiplatform. It plays local
+Vanilla Dragon is a desktop audio player built with Kotlin and Compose Multiplatform. It plays local
 MP3, FLAC, OGG, and WAV files, organizes tracks into playlists, and supports Internet radio.
 
 ## Features
@@ -42,13 +42,13 @@ dark, or system theme.
 ## Download
 
 Download a ready-made JAR from the project's
-[Releases](https://github.com/AleksOBM/vn-music/releases) page when a release is available.
+[Releases](https://github.com/AleksOBM/vanilla-dragon/releases) page when a release is available.
 The current release page is
-[v1.0.0-alpha](https://github.com/AleksOBM/vn-music/releases/tag/v1.0.0-alpha).
+[v1.0.0-alpha](https://github.com/AleksOBM/vanilla-dragon/releases/tag/v1.0.0-alpha).
 
 ## Supported platforms
 
-VN Music runs as a desktop application on Linux, macOS, and Windows. The current build requires Java 21; the JAR does not include Java. It also works on Windows 8.
+Vanilla Dragon runs as a desktop application on Linux, macOS, and Windows. The current build requires Java 21; the JAR does not include Java. It also works on Windows 8.
 
 ## Radio recording
 
@@ -70,7 +70,7 @@ detailed instructions.
 
 | Light theme | Dark theme |
 |---|---|
-| <img alt="VN Music in light theme" height="400" src=".img/screen-light.png"/> | <img alt="VN Music in dark theme" height="400" src=".img/screen-dark.png"/> |
+| <img alt="Vanilla Dragon in light theme" height="400" src=".img/screen-light.png"/> | <img alt="Vanilla Dragon in dark theme" height="400" src=".img/screen-dark.png"/> |
 
 ## How to add a radio station from a web page  
 ![How to add a radio station from a web page](.img/output.gif)

@@ -1,6 +1,6 @@
 # FFmpeg setup
 
-Radio recording requires FFmpeg. Without FFmpeg, VN Music cannot decode radio streams or save
+Radio recording requires FFmpeg. Without FFmpeg, Vanilla Dragon cannot decode radio streams or save
 recordings.
 
 ## Use FFmpeg from PATH
@@ -26,7 +26,7 @@ Alternatively, download it from the
 $ffmpegBin = "C:\ffmpeg\bin"; $userPath = [Environment]::GetEnvironmentVariable("Path", "User"); if (($userPath -split ";") -notcontains $ffmpegBin) { [Environment]::SetEnvironmentVariable("Path", (($userPath.TrimEnd(";") + ";" + $ffmpegBin).Trim(";")), "User") }
 ```
 
-Restart VN Music after changing `PATH`.
+Restart Vanilla Dragon after changing `PATH`.
 
 ### Windows 8
 
@@ -37,7 +37,7 @@ ffmpeg-N-118385-g0225fe857d-win64-gpl.zip
 ```
 
 After extracting it to `C:\Program Files\ffmpeg-N-118385-g0225fe857d-win64-gpl`, configure
-VN Music directly:
+Vanilla Dragon directly:
 
 ```yaml
 recording:

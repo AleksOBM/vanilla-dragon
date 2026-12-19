@@ -46,11 +46,11 @@ kotlin {
 
 compose.desktop {
     application {
-        mainClass = "io.github.aleksobm.vnmusic.MainKt"
+        mainClass = "io.github.aleksobm.vanilladragon.MainKt"
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "VN Music"
+            packageName = "Vanilla Dragon"
             packageVersion = "1.0.0"
             description = "Desktop audio player for local music and Internet radio"
             vendor = "Aleks O."
@@ -63,7 +63,7 @@ compose.desktop {
             modules("java.instrument", "jdk.unsupported", "jdk.accessibility", "jdk.security.auth")
 
             linux {
-                packageName = "vnmusic"
+                packageName = "vanilladragon"
                 appCategory = "AudioVideo"
                 shortcut = true
                 iconFile.set(project.file("src/jvmMain/composeResources/drawable/app_icon.png"))
@@ -71,7 +71,7 @@ compose.desktop {
 
             windows {
                 iconFile.set(project.file("src/jvmMain/resources/app/app_icon_multi.ico"))
-                menuGroup = "VN Music"
+                menuGroup = "Vanilla Dragon"
                 menu = true
             }
         }

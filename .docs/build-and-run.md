@@ -1,6 +1,6 @@
 # Build and run
 
-VN Music requires JDK 21. Newer JDK versions may not be supported by the current Kotlin compiler.
+Vanilla Dragon requires JDK 21. Newer JDK versions may not be supported by the current Kotlin compiler.
 Check the installed version with:
 
 ```shell
