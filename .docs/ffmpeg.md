@@ -28,6 +28,22 @@ $ffmpegBin = "C:\ffmpeg\bin"; $userPath = [Environment]::GetEnvironmentVariable(
 
 Restart VN Music after changing `PATH`.
 
+### Windows 8
+
+The latest FFmpeg builds may not work on Windows 8. The following archive was verified to work:
+
+```text
+ffmpeg-N-118385-g0225fe857d-win64-gpl.zip
+```
+
+After extracting it to `C:\Program Files\ffmpeg-N-118385-g0225fe857d-win64-gpl`, configure
+VN Music directly:
+
+```yaml
+recording:
+  ffmpegPath: 'C:\Program Files\ffmpeg-N-118385-g0225fe857d-win64-gpl\bin\ffmpeg.exe'
+```
+
 ## Configure an explicit path
 
 If FFmpeg is not in `PATH`, set its executable path in `application.yaml`:
