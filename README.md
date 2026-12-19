@@ -75,6 +75,9 @@ detailed instructions.
 ## How to add a radio station from a web page  
 ![How to add a radio station from a web page](.img/output.gif)
 
+Radio record stream URLs:
+https://gist.github.com/Zoobdude/9777dd47310c55a9606a1ead8e0151f3
+
 ## Acknowledgements
 
 Audio playback is powered by
