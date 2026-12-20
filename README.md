@@ -5,50 +5,29 @@
 Vanilla Dragon is a desktop audio player built with Kotlin and Compose Multiplatform. It plays local
 MP3, FLAC, OGG, and WAV files, organizes tracks into playlists, and supports Internet radio.
 
-## Features
-
-- Add files, folders, and radio stream URLs by dragging them into the app.
-- Add multiple radio URLs from multiline text or `.txt`, `.url`, `.m3u`, `.m3u8`, and `.pls` files.
-- Drop media on the tabs area to create a playlist or on the track list to add it to the active
-  playlist.
-- Reorder playlist tabs by dragging them.
-- Automatically scroll to newly created playlist tabs.
-- Restore the last window position on the next launch.
-- Use the system tray icon to keep the player available while the main window is closed.
-- Use the supplied high-contrast tray icon consistently on all supported platforms.
-- Use native platform tray integration where supported.
-- Control playback from the tray menu.
-- See a clear playback error when a stream cannot be played.
-- Automatically reconnect radio streams after temporary network or VPN interruptions.
-- Show a loading indicator while a radio stream is connecting or reconnecting.
-- Detect network changes while a stream is playing and show the loading state immediately.
-- Animate the recording button while a radio recording is active.
-
 ## How to use
 
-Drag audio files or folders into the window to create a playlist. Drag additional files or radio
-URLs onto the track list to add them to the active playlist. If a track is already present, VN
-Music selects it and scrolls it into view.
-
-Drag a tab left or right to reorder playlists. Neighboring tabs shift to preview the insertion
-point, and the order is committed when you release the mouse button. Long tab titles are shortened
-with an ellipsis. The dragged tab follows the mouse pointer during the preview and stays above
-neighboring tabs. Tabs with different widths use their actual overlap to determine the preview
-insertion point. Dragging behavior is configured through `application.yaml` next to the JAR, or in
-the installer's `resources` directory;
-embedded defaults are used when it is missing or invalid. The same file can select the light,
-dark, or system theme.
+- Create new playlists by dragging files, folders, and Internet radio links onto the tabs area.
+- Add files and links to the active playlist by dragging them onto the track list.
+- Add multiple radio stations from multiline text or `.txt`, `.url`, `.m3u`, `.m3u8`, and `.pls`
+  files.
+- Choose the light, dark, or system interface theme in `application.yaml`; the system theme adapts
+  to your operating system's theme.
+- Reorder playlists by dragging their tabs.
+- Record a radio stream to a file when FFmpeg is installed.
+- Control playback through the system tray menu.
 
 ## Download
 
-Download a ready-made JAR from the project's
+Download a ready-made JAR, DEB, MSI from the project's
 [Releases](https://github.com/AleksOBM/vanilla-dragon/releases) page when a release is available.
 The current release page is
 [v1.0.0-alpha](https://github.com/AleksOBM/vanilla-dragon/releases/tag/v1.0.0-alpha).
 
 ## Supported platforms
 
-Vanilla Dragon runs as a desktop application on Linux, macOS, and Windows. The current build requires Java 21; the JAR does not include Java. It also works on Windows 8.
+Vanilla Dragon runs as a desktop application on Linux, macOS, and Windows. 
+The current build requires Java 21; the JAR does not include Java. It also works on Windows 8.
 
 ## Radio recording
 
@@ -59,6 +38,7 @@ detailed instructions.
 
 ## Documentation
 
+- [Features](.docs/features.md)
 - [Build and run](.docs/build-and-run.md)
 - [Themes](.docs/theme.md)
 - [Tab movement parameters](.docs/tab-movement.md)
