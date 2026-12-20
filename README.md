@@ -13,6 +13,8 @@ MP3, FLAC, OGG, and WAV files, organizes tracks into playlists, and supports Int
   files.
 - Choose the light, dark, or system interface theme in `application.yaml`; the system theme adapts
   to your operating system's theme.
+- Customize the application through `application.yaml`; see the
+  [configuration guide](.docs/application-config.md) for file locations and available parameters.
 - Reorder playlists by dragging their tabs.
 - Record a radio stream to a file when FFmpeg is installed.
 - Control playback through the system tray menu.
@@ -40,6 +42,7 @@ detailed instructions.
 
 - [Features](.docs/features.md)
 - [Build and run](.docs/build-and-run.md)
+- [Application configuration](.docs/application-config.md)
 - [Themes](.docs/theme.md)
 - [Tab movement parameters](.docs/tab-movement.md)
 - [Architecture](.docs/architecture.md)
