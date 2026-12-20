@@ -1,41 +1,40 @@
-# Настройка через `application.yaml`
+# Configuration via `application.yaml`
 
-Vanilla Dragon загружает пользовательские параметры из внешнего файла
-`application.yaml`. Если файл отсутствует или содержит некорректный YAML, приложение
-использует встроенные значения по умолчанию.
+Vanilla Dragon loads user settings from the external `application.yaml` file. If the
+file is missing or contains invalid YAML, the application uses its built-in defaults.
 
-## Где найти файл
+## File location
 
-Расположение зависит от способа установки:
+The location depends on the installation method:
 
-| Система | Расположение |
+| System | Location |
 |---|---|
-| Windows (MSI) | `resources\application.yaml` внутри каталога установки, обычно `C:\Program Files\Vanilla Dragon\resources\application.yaml` |
-| Linux (DEB) | `resources/application.yaml` внутри каталога установки, обычно `/opt/vanilladragon/resources/application.yaml` |
-| macOS (DMG) | `Vanilla Dragon.app/Contents/app/resources/application.yaml`, обычно внутри `/Applications` |
-| Отдельный JAR | Рядом с JAR-файлом: `application.yaml`; также можно использовать каталог `resources` рядом с JAR |
+| Windows (MSI) | `resources\application.yaml` inside the installation directory, usually `C:\Program Files\Vanilla Dragon\resources\application.yaml` |
+| Linux (DEB) | `resources/application.yaml` inside the installation directory, usually `/opt/vanilladragon/resources/application.yaml` |
+| macOS (DMG) | `Vanilla Dragon.app/Contents/app/resources/application.yaml`, usually inside `/Applications` |
+| Standalone JAR | Next to the JAR file: `application.yaml`; you can also use a `resources` directory next to the JAR |
 
-Для установленных приложений сначала используется файл в каталоге `resources`.
-При запуске отдельного JAR предпочтителен `resources/application.yaml`, если этот
-каталог существует; иначе используется `application.yaml` рядом с JAR.
+For installed applications, the file in the `resources` directory is used first.
+When running a standalone JAR, `resources/application.yaml` takes precedence if
+that directory exists; otherwise, `application.yaml` next to the JAR is used.
 
-## Пользовательские параметры
+## User settings
 
-### Интерфейс
+### Interface
 
-| Параметр | По умолчанию | Описание |
+| Parameter | Default | Description |
 |---|---:|---|
-| `theme` | `system` | Тема интерфейса: `light`, `dark`, `system`, `blue`, `sepia`, `dracula`, `nord` или `amoled`. |
+| `theme` | `system` | Interface theme: `light`, `dark`, `system`, `blue`, `sepia`, `dracula`, `nord`, or `amoled`. |
 
-### Запись радио
+### Radio recording
 
-| Параметр | По умолчанию | Описание |
+| Parameter | Default | Description |
 |---|---:|---|
-| `recording.directory` | `~/Music/Vanilla Dragon/Recordings` | Каталог для сохранения записей. |
-| `recording.ffmpegPath` | `ffmpeg` | Путь к исполняемому файлу FFmpeg или имя команды из `PATH`. |
-| `recording.format` | `flac` | Формат записи. В текущей версии поддерживается `flac`. |
+| `recording.directory` | `~/Music/Vanilla Dragon/Recordings` | Directory where recordings are saved. |
+| `recording.ffmpegPath` | `ffmpeg` | Path to the FFmpeg executable or a command name available in `PATH`. |
+| `recording.format` | `flac` | Recording format. The current version supports `flac`. |
 
-Пример минимальной пользовательской конфигурации:
+Minimal user configuration example:
 
 ```yaml
 theme: dark
@@ -45,34 +44,34 @@ recording:
   format: flac
 ```
 
-## Дополнительные настройки для разработчика
+## Additional developer settings
 
-Эти параметры предназначены для диагностики и тонкой настройки поведения вкладок.
-Обычно их не требуется менять при обычном использовании приложения.
+These settings are intended for diagnostics and fine-tuning tab behavior. They
+usually do not need to be changed during normal application use.
 
 ### `logging`
 
-| Параметр | По умолчанию | Описание |
+| Parameter | Default | Description |
 |---|---:|---|
-| `logging.tabMovement` | `true` | Включает диагностический журнал перемещения вкладок. Журнал записывается в `~/Vanilla Dragon/tab-movement.log`. |
+| `logging.tabMovement` | `true` | Enables diagnostic tab movement logging. The log is written to `~/Vanilla Dragon/tab-movement.log`. |
 
 ### `tabs`
 
-| Параметр | По умолчанию | Описание |
+| Parameter | Default | Description |
 |---|---:|---|
-| `tabs.allowMoveLeft` | `true` | Разрешает предварительное перемещение вкладки влево. |
-| `tabs.allowMoveRight` | `true` | Разрешает предварительное перемещение вкладки вправо. |
-| `tabs.maxTabWidthDp` | `280` | Максимальная ширина вкладки в dp. |
-| `tabs.leftCompensationPx` | `0` | Компенсация прокрутки при перемещении влево. |
-| `tabs.rightCompensationPx` | `0` | Компенсация прокрутки при перемещении вправо. |
-| `tabs.autoScrollEdgePx` | `48` | Расстояние от края окна, включающее автоматическую прокрутку. |
-| `tabs.autoScrollHiddenThreshold` | `0.3` | Минимальная доля скрытой соседней вкладки для запуска прокрутки. |
-| `tabs.reorderOverlapPx` | `10` | Требуемое перекрытие соседней вкладки для смены предпросмотра. |
-| `tabs.placementAnimationDurationMillis` | `600` | Длительность анимации перестановки соседних вкладок в миллисекундах. |
-| `tabs.reorderPause` | `1080` | Пауза между шагами предпросмотра и прокрутки в миллисекундах. |
-| `tabs.scrollWheelStepPx` | `50` | Расстояние прокрутки строки вкладок за одно событие колеса мыши. |
+| `tabs.allowMoveLeft` | `true` | Allows preliminary movement of a tab to the left. |
+| `tabs.allowMoveRight` | `true` | Allows preliminary movement of a tab to the right. |
+| `tabs.maxTabWidthDp` | `280` | Maximum tab width in dp. |
+| `tabs.leftCompensationPx` | `0` | Scroll compensation when moving left. |
+| `tabs.rightCompensationPx` | `0` | Scroll compensation when moving right. |
+| `tabs.autoScrollEdgePx` | `48` | Distance from the window edge that enables automatic scrolling. |
+| `tabs.autoScrollHiddenThreshold` | `0.3` | Minimum hidden portion of a neighboring tab required to start scrolling. |
+| `tabs.reorderOverlapPx` | `10` | Required overlap with a neighboring tab to change the preview. |
+| `tabs.placementAnimationDurationMillis` | `600` | Duration of the neighboring-tab repositioning animation in milliseconds. |
+| `tabs.reorderPause` | `1080` | Pause between preview and scrolling steps in milliseconds. |
+| `tabs.scrollWheelStepPx` | `50` | Distance the tab row scrolls per mouse-wheel event. |
 
-Пример полной конфигурации дополнительных параметров:
+Complete additional settings example:
 
 ```yaml
 logging:
