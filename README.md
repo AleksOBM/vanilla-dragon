@@ -21,10 +21,14 @@ MP3, FLAC, OGG, and WAV files, organizes tracks into playlists, and supports Int
 
 ## Download
 
-Download a ready-made JAR, DEB, MSI from the project's
+Download a ready-made JAR, DEB, MSI, EXE-includes-jdk from the project's
 [Releases](https://github.com/AleksOBM/vanilla-dragon/releases) page when a release is available.
 The current release page is
 [v1.0.0-alpha](https://github.com/AleksOBM/vanilla-dragon/releases/tag/v1.0.0-alpha).
+
+The Windows setup executable (`vanilla-dragon-setup.exe`) requires Java 21.
+If Java is not installed, download the
+[Oracle JDK 21 Windows x64 installer](https://download.oracle.com/java/21/archive/jdk-21.0.12.1_windows-x64_bin.msi).
 
 ## Supported platforms
 
