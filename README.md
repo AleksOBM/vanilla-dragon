@@ -42,6 +42,7 @@ detailed instructions.
 
 - [Features](.docs/features.md)
 - [Build and run](.docs/build-and-run.md)
+- [Windows installation](.docs/windows-installation.md)
 - [Application configuration](.docs/application-config.md)
 - [Themes](.docs/theme.md)
 - [Tab movement parameters](.docs/tab-movement.md)

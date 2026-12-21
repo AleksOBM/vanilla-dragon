@@ -50,7 +50,8 @@ Windows installer.
 
 ## Build a native installer
 
-Native installers bundle a Java runtime and are specific to the target operating system:
+Native installers are specific to the target operating system. The Windows
+bootstrapper checks for Java 21 and can install it before the application MSI:
 
 | Target | Command |
 |---|---|
@@ -60,3 +61,6 @@ Native installers bundle a Java runtime and are specific to the target operating
 
 Installers are written under `composeApp/build/compose/binaries/`. Packaging and running them have
 not been verified on every operating system.
+
+The Windows prerequisite installer is compiled separately with Inno Setup from
+`installer/VanillaDragon.iss`.
