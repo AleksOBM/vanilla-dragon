@@ -21,7 +21,7 @@ MP3, FLAC, OGG, and WAV files, organizes tracks into playlists, and supports Int
 
 ## Download
 
-Download a ready-made JAR, DEB, MSI, EXE-includes-jdk from the project's
+Download a ready-made JAR, DEB, MSI, EXE (EXE includes jdk web installer) from the project's
 [Releases](https://github.com/AleksOBM/vanilla-dragon/releases) page when a release is available.
 The current release page is
 [v1.0.0-alpha](https://github.com/AleksOBM/vanilla-dragon/releases/tag/v1.0.0-alpha).
