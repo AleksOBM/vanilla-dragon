@@ -2,8 +2,30 @@
 
 <img alt="app_icon.png" height="100" src="composeApp/src/jvmMain/composeResources/drawable/app_icon.png" width="100"/>
 
-Vanilla Dragon is a desktop audio player built with Kotlin and Compose Multiplatform. It plays local
-MP3, FLAC, OGG, and WAV files, organizes tracks into playlists, and supports Internet radio.
+**Vanilla Dragon is a desktop audio player built with Kotlin and Compose Multiplatform. It plays local
+MP3, FLAC, OGG, and WAV files, organizes tracks into playlists, and supports Internet radio.**
+
+## Screenshots
+
+| Light theme | Dark theme |
+|---|---|
+| <img alt="Vanilla Dragon in light theme" height="400" src=".img/screen-light.png"/> | <img alt="Vanilla Dragon in dark theme" height="400" src=".img/screen-dark.png"/> |
+
+## Download
+
+If Java is not installed, download
+[Oracle JDK 21 installer for your system](https://www.oracle.com/java/technologies/javase/jdk21-archive-downloads.html),
+or for Windows, install the EXE file instead of the MSI.
+
+Download a ready-made JAR, DEB, MSI, EXE (**EXE includes jdk21 web installer**) from the project's
+[Releases](https://github.com/AleksOBM/vanilla-dragon/releases) page when a release is available.
+The current release page is
+[v1.0.0-alpha](https://github.com/AleksOBM/vanilla-dragon/releases/tag/v1.0.0-alpha).
+
+## Supported platforms
+
+Vanilla Dragon runs as a desktop application on Linux, macOS, and Windows. It also works on Windows 8.
+The current build requires Java 21; **the JAR does not include Java**.
 
 ## How to use
 
@@ -19,28 +41,18 @@ MP3, FLAC, OGG, and WAV files, organizes tracks into playlists, and supports Int
 - Record a radio stream to a file when FFmpeg is installed.
 - Control playback through the system tray menu.
 
-## Download
-
-Download a ready-made JAR, DEB, MSI, EXE (EXE includes jdk web installer) from the project's
-[Releases](https://github.com/AleksOBM/vanilla-dragon/releases) page when a release is available.
-The current release page is
-[v1.0.0-alpha](https://github.com/AleksOBM/vanilla-dragon/releases/tag/v1.0.0-alpha).
-
-The Windows setup executable (`vanilla-dragon-setup.exe`) requires Java 21.
-If Java is not installed, download the
-[Oracle JDK 21 Windows x64 installer](https://download.oracle.com/java/21/archive/jdk-21.0.12.1_windows-x64_bin.msi).
-
-## Supported platforms
-
-Vanilla Dragon runs as a desktop application on Linux, macOS, and Windows. 
-The current build requires Java 21; the JAR does not include Java. It also works on Windows 8.
-
-## Radio recording
+### Radio recording
 
 Radio recording requires FFmpeg and does not work without it. Download FFmpeg from the
 [official website](https://ffmpeg.org/download.html), then install it separately or configure
 its executable path in `application.yaml`. See the [FFmpeg setup guide](.docs/ffmpeg.md) for
 detailed instructions.
+
+### How to add a radio station from a web page
+![How to add a radio station from a web page](.img/output.gif)
+
+Radio record stream URLs:
+https://gist.github.com/Zoobdude/9777dd47310c55a9606a1ead8e0151f3
 
 ## Documentation
 
@@ -54,22 +66,11 @@ detailed instructions.
 - [Radio recording](.docs/radio-recording.md)
 - [FFmpeg setup](.docs/ffmpeg.md)
 
-## Screenshots
-
-| Light theme | Dark theme |
-|---|---|
-| <img alt="Vanilla Dragon in light theme" height="400" src=".img/screen-light.png"/> | <img alt="Vanilla Dragon in dark theme" height="400" src=".img/screen-dark.png"/> |
-
-## How to add a radio station from a web page  
-![How to add a radio station from a web page](.img/output.gif)
-
-Radio record stream URLs:
-https://gist.github.com/Zoobdude/9777dd47310c55a9606a1ead8e0151f3
-
 ## Acknowledgements
 
 Audio playback is powered by
-[`io.github.kdroidfilter:composemediaplayer-audio`](https://github.com/kdroidFilter/composeMp3Player).
+[`io.github.kdroidfilter:composemediaplayer-audio`](https://mvnrepository.com/artifact/io.github.kdroidfilter/composemediaplayer-audio)  
+from [kdroidfilter:composemediaplayer github repository](https://github.com/kdroidFilter/ComposeMediaPlayer).
 
 ## License
 
