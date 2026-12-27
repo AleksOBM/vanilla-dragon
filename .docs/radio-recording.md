@@ -21,3 +21,7 @@ Use `ffmpegPath: ffmpeg` to use the executable from `PATH`. See
 
 The recording button is available while an Internet radio track is playing. A new FLAC file is
 created for each recording session. The current implementation supports the `flac` format.
+
+Recording uses the same radio stream cache as playback. When recording starts, the file includes
+the currently available cached data (up to the configured cache duration, 3 seconds by default),
+including stream data that may already have been played, followed by newly received stream data.

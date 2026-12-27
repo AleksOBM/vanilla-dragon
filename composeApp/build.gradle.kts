@@ -60,7 +60,13 @@ compose.desktop {
                 project.layout.projectDirectory.dir("../resources")
             )
 
-            modules("java.instrument", "jdk.unsupported", "jdk.accessibility", "jdk.security.auth")
+            modules(
+                "java.instrument",
+                "jdk.unsupported",
+                "jdk.accessibility",
+                "jdk.security.auth",
+                "jdk.httpserver"
+            )
 
             linux {
                 packageName = "vanilladragon"

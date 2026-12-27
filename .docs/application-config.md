@@ -34,10 +34,18 @@ that directory exists; otherwise, `application.yaml` next to the JAR is used.
 | `recording.ffmpegPath` | `ffmpeg` | Path to the FFmpeg executable or a command name available in `PATH`. |
 | `recording.format` | `flac` | Recording format. The current version supports `flac`. |
 
+### Radio stream cache
+
+| Parameter | Default | Description |
+|---|---:|---|
+| `radio.streamCacheSeconds` | `3` | Live stream cache size in seconds. The cache is cleared when the station or track changes. |
+
 Minimal user configuration example:
 
 ```yaml
 theme: dark
+radio:
+  streamCacheSeconds: 3
 recording:
   directory: "~/Music/Vanilla Dragon/Recordings"
   ffmpegPath: ffmpeg

@@ -285,6 +285,7 @@ fun main() = application {
             Surface(modifier = Modifier.fillMaxSize()) {
                 App(
                     tabMovementConfig = applicationConfig.tabMovement,
+                    radioConfig = applicationConfig.radio,
                     recordingConfig = applicationConfig.recording,
                     trayPlaybackActions = trayPlaybackActions
                 )

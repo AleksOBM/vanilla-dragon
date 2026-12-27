@@ -11,6 +11,7 @@ import io.github.aleksobm.vanilladragon.media.extractDroppedMedia
 import io.github.aleksobm.vanilladragon.playback.PlaybackMode
 import io.github.aleksobm.vanilladragon.recording.RadioRecorder
 import io.github.aleksobm.vanilladragon.recording.RadioRecordingConfig
+import io.github.aleksobm.vanilladragon.radio.RadioStreamCache
 import io.github.aleksobm.vanilladragon.tabs.*
 import io.github.aleksobm.vanilladragon.tray.TrayPlaybackActions
 import io.github.aleksobm.vanilladragon.track.Track
@@ -32,6 +33,7 @@ import kotlin.time.Duration.Companion.milliseconds
 @Composable
 internal fun App(
     tabMovementConfig: TabMovementConfig,
+    radioConfig: RadioStreamConfig,
     recordingConfig: RadioRecordingConfig,
     trayPlaybackActions: TrayPlaybackActions
 ) {
@@ -63,16 +65,22 @@ internal fun App(
     var seekDuration by remember { mutableStateOf(0L) }
     var playbackError by remember { mutableStateOf<String?>(null) }
     var radioLoading by remember { mutableStateOf(false) }
+    var radioPreloading by remember { mutableStateOf(false) }
     var recordingError by remember { mutableStateOf<String?>(null) }
     var recordingJob by remember { mutableStateOf<Job?>(null) }
     val seekScope = rememberCoroutineScope()
     val radioRecorder = remember(recordingConfig) { RadioRecorder(recordingConfig) }
+    val radioStreamCache = remember(radioConfig) { RadioStreamCache(radioConfig.cacheDuration) }
     var reconnectJob by remember { mutableStateOf<Job?>(null) }
     var playbackGeneration by remember { mutableIntStateOf(0) }
     val playerState = audioState.state
     val isSeekingState = rememberUpdatedState(isSeeking)
     val awaitingTrackRestartState = rememberUpdatedState(awaitingTrackRestart)
     val isRadioTrackState = rememberUpdatedState(currentTrack?.streamUrl != null)
+
+    DisposableEffect(radioStreamCache) {
+        onDispose { radioStreamCache.close() }
+    }
 
     val activeTab = tabs.getOrNull(activeTabIndex)
 
@@ -101,6 +109,8 @@ internal fun App(
 
     fun stopPlayback() {
         stopRecording()
+        radioStreamCache.stop()
+        radioPreloading = false
         manuallyStopped = true
         playbackGeneration++
         cancelReconnect()
@@ -120,7 +130,7 @@ internal fun App(
         recordingError = null
         recordingJob = seekScope.launch {
             runCatching {
-                radioRecorder.record(track.path, track.name)
+                radioRecorder.record(radioStreamCache.url(), track.name)
             }.onFailure { exception ->
                 if (exception !is CancellationException) {
                     recordingError = exception.message
@@ -133,6 +143,8 @@ internal fun App(
 
     fun reconnectRadio(track: Track) {
         if (reconnectJob?.isActive == true) return
+        if (radioPreloading) return
+        if (audioState.player.currentPlayerState() != AudioPlayerState.IDLE) return
 
         radioLoading = true
         val generation = playbackGeneration
@@ -144,18 +156,18 @@ internal fun App(
                 currentTrack?.path == track.path &&
                 !manuallyStopped
             ) {
-                runCatching { audioState.player.stop() }
                 delay(retryDelay.milliseconds)
                 if (!currentCoroutineContext().isActive ||
                     generation != playbackGeneration ||
                     currentTrack?.path != track.path ||
-                    manuallyStopped
+                    manuallyStopped ||
+                    audioState.player.currentPlayerState() != AudioPlayerState.IDLE
                 ) {
                     break
                 }
 
                 runCatching {
-                    audioState.player.play(track.path)
+                    audioState.player.play(radioStreamCache.url())
                 }
                 var started = false
                 repeat(30) {
@@ -189,6 +201,8 @@ internal fun App(
 
     fun playTrack(track: Track) {
         stopRecording()
+        runCatching { audioState.player.stop() }
+        radioStreamCache.stop()
         playbackGeneration++
         cancelReconnect()
         val isSameTrack = currentTrack?.path == track.path
@@ -202,14 +216,27 @@ internal fun App(
         isSeeking = false
         manuallyStopped = false
         radioLoading = track.streamUrl != null
-        runCatching {
-            audioState.player.play(track.path)
-        }.onFailure {
-            playbackError = if (track.streamUrl != null) {
-                "Unable to play this radio stream. Please check that the link is correct and the stream is available."
-            } else {
-                "Unable to play this audio file. Please check that the file is accessible and not corrupted."
+        radioPreloading = track.streamUrl != null
+        if (track.streamUrl != null) {
+            radioStreamCache.start(track.path)
+            val generation = playbackGeneration
+            seekScope.launch {
+                radioStreamCache.awaitReady()
+                if (generation == playbackGeneration && currentTrack?.path == track.path && !manuallyStopped) {
+                    radioPreloading = false
+                    runCatching { audioState.player.play(radioStreamCache.url()) }
+                        .onFailure {
+                            playbackError =
+                                "Unable to play this radio stream. Please check that the link is correct and the stream is available."
+                        }
+                }
             }
+        } else {
+            runCatching { audioState.player.play(track.path) }
+                .onFailure {
+                    playbackError =
+                        "Unable to play this audio file. Please check that the file is accessible and not corrupted."
+                }
         }
     }
 
@@ -286,11 +313,19 @@ internal fun App(
         }
     }
 
-    LaunchedEffect(currentTrack?.path, activeTab?.id, playbackMode, manuallyStopped) {
+    LaunchedEffect(
+        currentTrack?.path,
+        activeTab?.id,
+        playbackMode,
+        manuallyStopped,
+        playbackGeneration
+    ) {
         var playbackStarted = false
         var endHandled = false
         var lastRadioPosition: Long? = null
         var radioStalledSince: Long? = null
+        var radioElapsedMillis = 0L
+        var radioLastPlayingAtNanos: Long? = null
         var lastNetworkCheckAt = 0L
         var lastNetworkSignature: String? = null
         while (true) {
@@ -301,12 +336,21 @@ internal fun App(
             val isRadio = currentTrack?.streamUrl != null
             val now = System.nanoTime()
 
-            if (duration > 0) {
+            if (duration > 0 && !isRadio) {
                 seekDuration = duration
             }
             if (state == AudioPlayerState.PLAYING) {
                 playbackStarted = true
-                if (awaitingTrackRestartState.value && position <= 1_000L) {
+                if (isRadio) {
+                    val previousPlayingAtNanos = radioLastPlayingAtNanos
+                    if (previousPlayingAtNanos != null) {
+                        radioElapsedMillis +=
+                            ((now - previousPlayingAtNanos) / 1_000_000L).coerceAtLeast(0L)
+                    }
+                    radioLastPlayingAtNanos = now
+                    sliderPosition = radioElapsedMillis.toFloat()
+                    awaitingTrackRestart = false
+                } else if (awaitingTrackRestartState.value && position <= 1_000L) {
                     sliderPosition = position.toFloat()
                     awaitingTrackRestart = false
                 } else if (!awaitingTrackRestartState.value && !isSeekingState.value) {
@@ -318,7 +362,14 @@ internal fun App(
             } else if (state == AudioPlayerState.PAUSED &&
                 !awaitingTrackRestartState.value && !isSeekingState.value
             ) {
-                sliderPosition = position.toFloat()
+                if (isRadio) {
+                    radioLastPlayingAtNanos = null
+                    sliderPosition = radioElapsedMillis.toFloat()
+                } else {
+                    sliderPosition = position.toFloat()
+                }
+            } else if (isRadio) {
+                radioLastPlayingAtNanos = null
             }
 
             if (isRadio && playbackStarted && !manuallyStopped) {
@@ -333,7 +384,7 @@ internal fun App(
                         }
                         val stalledFor = System.nanoTime() - radioStalledSince
                         if (stalledFor >= 8_000_000_000L) {
-                            currentTrack?.let(::reconnectRadio)
+                            // The local cache continues feeding the player while upstream reconnects.
                             radioStalledSince = null
                         }
                     } else {
@@ -354,7 +405,7 @@ internal fun App(
                 ) {
                     // Network changes can leave the player in PLAYING without receiving data.
                     radioLoading = true
-                    currentTrack?.let(::reconnectRadio)
+                    // The cache reconnects upstream; restarting Rodio here can race with playUrl().
                 }
                 lastNetworkSignature = currentNetworkSignature
                 lastNetworkCheckAt = now

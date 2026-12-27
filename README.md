@@ -64,6 +64,7 @@ https://gist.github.com/Zoobdude/9777dd47310c55a9606a1ead8e0151f3
 - [Tab movement parameters](.docs/tab-movement.md)
 - [Architecture](.docs/architecture.md)
 - [Radio recording](.docs/radio-recording.md)
+- [Radio stream cache](.docs/application-config.md#radio-stream-cache)
 - [FFmpeg setup](.docs/ffmpeg.md)
 
 ## Acknowledgements

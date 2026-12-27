@@ -12,6 +12,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 
 object ApplicationConfigLoader {
     private const val EXTERNAL_CONFIG_NAME = "application.yaml"
@@ -86,13 +87,22 @@ object ApplicationConfigLoader {
     private fun Map<String, Any?>.recording(): Map<String, Any?> =
         this["recording"].asStringMap()
 
+    private fun Map<String, Any?>.radio(): Map<String, Any?> =
+        this["radio"].asStringMap()
+
     private fun Map<String, Any?>.toApplicationConfig(): ApplicationConfig {
         val values = tabs()
         val logging = logging()
+        val radio = radio()
         val recording = recording()
         return ApplicationConfig(
             theme = ThemeConfig.fromYaml(this["theme"] ?: "system"),
             tabMovementLoggingEnabled = logging.boolean("tabMovement", true),
+            radio = RadioStreamConfig(
+                cacheDuration = radio.long("streamCacheSeconds", 3)
+                    .coerceAtLeast(0)
+                    .seconds
+            ),
             tabMovement = TabMovementConfig(
                 allowMoveLeft = values.boolean("allowMoveLeft", true),
                 allowMoveRight = values.boolean("allowMoveRight", true),
@@ -125,12 +135,19 @@ object ApplicationConfigLoader {
     ): ApplicationConfig {
         val values = overrides.tabs()
         val logging = overrides.logging()
+        val radio = overrides.radio()
         val recording = overrides.recording()
         return copy(
             theme = overrides["theme"]?.let(ThemeConfig::fromYaml) ?: theme,
             tabMovementLoggingEnabled = logging.boolean(
                 "tabMovement",
                 tabMovementLoggingEnabled
+            ),
+            radio = RadioStreamConfig(
+                cacheDuration = radio.long(
+                    "streamCacheSeconds",
+                    this@withOverrides.radio.cacheDuration.inWholeSeconds
+                ).coerceAtLeast(0).seconds
             ),
             tabMovement = tabMovement.copy(
                 allowMoveLeft = values.boolean("allowMoveLeft", tabMovement.allowMoveLeft),

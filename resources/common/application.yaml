@@ -1,4 +1,6 @@
 theme: system
+radio:
+  streamCacheSeconds: 3
 recording:
   directory: "~/Music/Vanilla Dragon/Recordings"
   ffmpegPath: ffmpeg
