@@ -24,6 +24,7 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import io.github.aleksobm.vanilladragon.linux.StatusNotifierService
 import io.github.aleksobm.vanilladragon.linux.TrayController
+import io.github.aleksobm.vanilladragon.radio.RadioStreamLogger
 import io.github.aleksobm.vanilladragon.tabs.ApplicationConfigLoader
 import io.github.aleksobm.vanilladragon.tabs.TabMovementLogger
 import io.github.aleksobm.vanilladragon.theme.isSystemDarkTheme
@@ -124,6 +125,7 @@ fun main() = application {
     val applicationConfig = remember {
         ApplicationConfigLoader.load().also { config ->
             TabMovementLogger.configure(config.tabMovementLoggingEnabled)
+            RadioStreamLogger.configure(config.radioStreamDiagnosticsEnabled)
         }
     }
     val windowState = rememberWindowState(

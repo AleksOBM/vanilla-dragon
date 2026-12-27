@@ -98,6 +98,7 @@ object ApplicationConfigLoader {
         return ApplicationConfig(
             theme = ThemeConfig.fromYaml(this["theme"] ?: "system"),
             tabMovementLoggingEnabled = logging.boolean("tabMovement", true),
+            radioStreamDiagnosticsEnabled = logging.boolean("radioStreamDiagnostics", false),
             radio = RadioStreamConfig(
                 cacheDuration = radio.long("streamCacheSeconds", 3)
                     .coerceAtLeast(0)
@@ -143,6 +144,8 @@ object ApplicationConfigLoader {
                 "tabMovement",
                 tabMovementLoggingEnabled
             ),
+            // Radio diagnostics are admin-controlled and cannot be enabled by user YAML.
+            radioStreamDiagnosticsEnabled = radioStreamDiagnosticsEnabled,
             radio = RadioStreamConfig(
                 cacheDuration = radio.long(
                     "streamCacheSeconds",

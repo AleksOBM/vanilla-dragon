@@ -25,3 +25,15 @@ created for each recording session. The current implementation supports the `fla
 Recording uses the same radio stream cache as playback. When recording starts, the file includes
 the currently available cached data (up to the configured cache duration, 3 seconds by default),
 including stream data that may already have been played, followed by newly received stream data.
+
+Radio connection diagnostics can be enabled by an administrator in the embedded
+`application-defaults.yaml`:
+
+```yaml
+logging:
+  radioStreamDiagnostics: true
+```
+
+The default is `false` for production builds. The option is intentionally not present in the
+user `application.yaml` and user configuration cannot override it. When enabled, diagnostics are
+written to `~/Vanilla Dragon/radio-stream.log`.

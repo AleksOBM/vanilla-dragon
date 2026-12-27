@@ -1,0 +1,26 @@
+package io.github.aleksobm.vanilladragon.radio
+
+import java.io.File
+
+internal object RadioStreamLogger {
+    private val logFile = File(System.getProperty("user.home"), "Vanilla Dragon/radio-stream.log")
+
+    @Volatile
+    private var enabled = false
+
+    fun configure(enabled: Boolean) {
+        this.enabled = enabled
+    }
+
+    @Synchronized
+    fun log(event: String, details: String = "") {
+        if (!enabled) return
+        runCatching {
+            logFile.parentFile?.mkdirs()
+            val suffix = if (details.isBlank()) "" else " $details"
+            logFile.appendText("${System.currentTimeMillis()} $event$suffix\n")
+        }.onFailure { error ->
+            System.err.println("Unable to write radio stream log: ${error.message}")
+        }
+    }
+}

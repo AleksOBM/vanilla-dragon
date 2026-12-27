@@ -7,6 +7,7 @@ recording:
   format: flac
 logging:
   tabMovement: true
+  radioStreamDiagnostics: false
 tabs:
   allowMoveLeft: true
   allowMoveRight: true

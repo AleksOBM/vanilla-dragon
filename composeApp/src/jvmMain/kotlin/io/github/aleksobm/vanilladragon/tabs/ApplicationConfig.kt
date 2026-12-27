@@ -12,6 +12,7 @@ data class RadioStreamConfig(
 data class ApplicationConfig(
     val theme: ThemeConfig = ThemeConfig(),
     val tabMovementLoggingEnabled: Boolean = true,
+    val radioStreamDiagnosticsEnabled: Boolean = false,
     val tabMovement: TabMovementConfig = TabMovementConfig(),
     val radio: RadioStreamConfig = RadioStreamConfig(),
     val recording: RadioRecordingConfig = RadioRecordingConfig()
