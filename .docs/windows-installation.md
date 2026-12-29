@@ -10,6 +10,14 @@ available at:
 composeApp\build\compose\binaries\main\msi\vanilla-dragon_1.0.0_windows-x64.msi
 ```
 
+From the repository root, build the installer with:
+
+```powershell
+iscc.exe installer\VanillaDragon.iss
+```
+
+The generated installer is saved to `build\installer\vanilla-dragon-setup.exe`.
+
 The installer checks for Java 21 x64. If Java is missing, it downloads the
 Oracle JDK MSI after user confirmation, verifies its SHA-256 checksum, installs
 it with administrator privileges, and only then starts the application MSI.
