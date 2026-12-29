@@ -69,7 +69,8 @@ compose.desktop {
             )
 
             linux {
-                packageName = "vanilladragon"
+                // Keep the Linux package name aligned with the published artifact name.
+                packageName = "vanilla-dragon"
                 appCategory = "AudioVideo"
                 shortcut = true
                 iconFile.set(project.file("src/jvmMain/composeResources/drawable/app_icon.png"))

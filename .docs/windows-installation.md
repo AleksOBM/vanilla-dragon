@@ -28,7 +28,8 @@ repository root:
 Alternatively, add the Inno Setup directory to `PATH` and run
 `iscc.exe installer\VanillaDragon.iss`.
 
-The generated installer is saved to `build\installer\vanilla-dragon-setup.exe`.
+The generated installer is saved to
+`build\installer\vanilla-dragon_1.0.0_windows-x64.exe`.
 
 The installer checks for Java 21 x64. If Java is missing, it downloads the
 Oracle JDK MSI after user confirmation, verifies its SHA-256 checksum, installs

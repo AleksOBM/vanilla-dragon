@@ -16,7 +16,7 @@ ArchitecturesInstallIn64BitMode=x64
 DisableProgramGroupPage=yes
 Uninstallable=no
 OutputDir=..\build\installer
-OutputBaseFilename=vanilla-dragon-setup
+OutputBaseFilename=vanilla-dragon_1.0.0_windows-x64
 
 [Files]
 Source: "..\composeApp\build\compose\binaries\main\msi\{#AppMsi}"; DestDir: "{tmp}"; Flags: deleteafterinstall

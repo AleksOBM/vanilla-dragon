@@ -39,10 +39,11 @@ Windows:
 .\gradlew.bat :composeApp:packageUberJarForCurrentOS
 ```
 
-The JAR is written to `composeApp/build/compose/jars/`. Run it with:
+The JAR is written to `composeApp/build/compose/jars/vanilla-dragon_1.0.0_uber.jar`.
+Run it with:
 
 ```shell
-java -jar composeApp/build/compose/jars/<jar-file>.jar
+java -jar composeApp/build/compose/jars/vanilla-dragon_1.0.0_uber.jar
 ```
 
 Build on the target operating system to get the matching artifact. A JAR built on Linux is not a
@@ -59,8 +60,12 @@ bootstrapper checks for Java 21 and can install it before the application MSI:
 | Windows (`.msi`) | `.\gradlew.bat :composeApp:packageMsi` |
 | macOS (`.dmg`) | `./gradlew :composeApp:packageDmg` |
 
-Installers are written under `composeApp/build/compose/binaries/`. Packaging and running them have
-not been verified on every operating system.
+Installers are written under `composeApp/build/compose/binaries/` with these names:
+
+- Linux: `vanilla-dragon_1.0.0_amd64.deb`
+- Windows: `vanilla-dragon_1.0.0_windows-x64.msi`
+
+Packaging and running them have not been verified on every operating system.
 
 The Windows prerequisite installer is compiled separately with Inno Setup from
 `installer/VanillaDragon.iss`.

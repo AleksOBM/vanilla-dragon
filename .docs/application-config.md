@@ -10,7 +10,7 @@ The location depends on the installation method:
 | System | Location |
 |---|---|
 | Windows (MSI) | `resources\application.yaml` inside the installation directory, usually `C:\Program Files\Vanilla Dragon\resources\application.yaml` |
-| Linux (DEB) | `resources/application.yaml` inside the installation directory, usually `/opt/vanilladragon/resources/application.yaml` |
+| Linux (DEB) | `resources/application.yaml` inside the installation directory, usually `/opt/vanilla-dragon/resources/application.yaml` |
 | macOS (DMG) | `Vanilla Dragon.app/Contents/app/resources/application.yaml`, usually inside `/Applications` |
 | Standalone JAR | Next to the JAR file: `application.yaml`; you can also use a `resources` directory next to the JAR |
 
