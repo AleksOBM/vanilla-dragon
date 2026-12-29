@@ -3,18 +3,30 @@
 The Windows installer is `installer\VanillaDragon.iss`. It provides a native
 Windows setup page with Java and FFmpeg component information.
 
-Compile it with Inno Setup on Windows. The application MSI must already be
+Compile it with [Inno Setup](https://jrsoftware.org/isinfo.php) on Windows.
+You can install it from `cmd` using Windows Package Manager:
+
+```cmd
+winget install --id JRSoftware.InnoSetup6 -e
+```
+
+Alternatively, download it from the [official Inno Setup
+page](https://jrsoftware.org/isinfo.php). The application MSI must already be
 available at:
 
 ```text
 composeApp\build\compose\binaries\main\msi\vanilla-dragon_1.0.0_windows-x64.msi
 ```
 
-From the repository root, build the installer with:
+If Inno Setup is installed in its default location, run this command from the
+repository root:
 
-```powershell
-iscc.exe installer\VanillaDragon.iss
+```cmd
+"C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer\VanillaDragon.iss
 ```
+
+Alternatively, add the Inno Setup directory to `PATH` and run
+`iscc.exe installer\VanillaDragon.iss`.
 
 The generated installer is saved to `build\installer\vanilla-dragon-setup.exe`.
 
