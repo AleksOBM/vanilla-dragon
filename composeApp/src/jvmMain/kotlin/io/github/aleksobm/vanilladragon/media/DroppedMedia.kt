@@ -5,8 +5,12 @@ package io.github.aleksobm.vanilladragon.media
 
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.draganddrop.DragAndDropEvent
+import androidx.compose.ui.draganddrop.DragAndDropTransferAction
+import androidx.compose.ui.draganddrop.DragAndDropTransferData
 import androidx.compose.ui.draganddrop.awtTransferable
+import androidx.compose.ui.draganddrop.DragAndDropTransferable
 import java.awt.datatransfer.DataFlavor
+import java.awt.datatransfer.StringSelection
 import java.io.File
 import java.io.InputStream
 import java.io.Reader
@@ -18,6 +22,49 @@ internal data class DroppedMedia(
 )
 
 private val urlListFileExtensions = setOf("txt", "url", "m3u", "m3u8", "pls")
+private const val trackTextPrefix = "vanilla-dragon-track:"
+
+@OptIn(ExperimentalComposeUiApi::class)
+internal fun trackDragTransferData(path: String): DragAndDropTransferData {
+    // A private prefix keeps application-internal track drags separate from file and URL drops.
+    return DragAndDropTransferData(
+        transferable = DragAndDropTransferable(StringSelection(trackTextPrefix + path)),
+        supportedActions = listOf(
+            DragAndDropTransferAction.Copy,
+            DragAndDropTransferAction.Move
+        )
+    )
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+internal fun extractDraggedTrackPath(event: DragAndDropEvent): String? {
+    val transferable = event.awtTransferable
+    val textFlavor = DataFlavor.selectBestTextFlavor(transferable.transferDataFlavors)
+        ?: return null
+    return runCatching {
+        textFlavor.getReaderForText(transferable).use { reader ->
+            reader.readText()
+        }
+            .takeIf { it.startsWith(trackTextPrefix) }
+            ?.removePrefix(trackTextPrefix)
+    }.getOrNull()
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+internal fun isExternalMediaDrag(event: DragAndDropEvent): Boolean {
+    if (extractDraggedTrackPath(event) != null) return false
+
+    val transferable = event.awtTransferable
+    if (transferable.isDataFlavorSupported(DataFlavor.javaFileListFlavor)) return true
+
+    val textFlavor = DataFlavor.selectBestTextFlavor(transferable.transferDataFlavors)
+        ?: return false
+    return runCatching {
+        textFlavor.getReaderForText(transferable).use { reader ->
+            extractUrls(reader.readText()).isNotEmpty()
+        }
+    }.getOrDefault(false)
+}
 
 private fun extractUrls(text: String): List<String> {
     val urlRegex = Regex("""https?://[^\s<>"']+""", RegexOption.IGNORE_CASE)

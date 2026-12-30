@@ -5,6 +5,7 @@
   `.pls` files.
 - Create playlists by dropping media onto the tabs area.
 - Add media to the active playlist by dropping it onto the track list.
+- Copy tracks between playlists by dragging a track row onto another playlist tab.
 - Select an existing track and scroll it into view.
 - Reorder playlist tabs by dragging them.
 - Automatically scroll to newly created playlist tabs.

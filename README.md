@@ -31,6 +31,7 @@ The current build requires Java 21; **the JAR does not include Java**.
 
 - Create new playlists by dragging files, folders, and Internet radio links onto the tabs area.
 - Add files and links to the active playlist by dragging them onto the track list.
+- Copy a track to another playlist by dragging its row from the track list onto that playlist's tab.
 - Add multiple radio stations from multiline text or `.txt`, `.url`, `.m3u`, `.m3u8`, and `.pls`
   files.
 - Choose the light, dark, or system interface theme in `application.yaml`; the system theme adapts

@@ -16,6 +16,7 @@ import io.github.aleksobm.vanilladragon.radio.RadioStreamLogger
 import io.github.aleksobm.vanilladragon.tabs.*
 import io.github.aleksobm.vanilladragon.tray.TrayPlaybackActions
 import io.github.aleksobm.vanilladragon.track.Track
+import io.github.aleksobm.vanilladragon.track.TrackDragLogger
 import io.github.aleksobm.vanilladragon.track.audioExtensions
 import io.github.aleksobm.vanilladragon.track.loadTracksFromFolder
 import io.github.kdroidfilter.composemediaplayer.audio.AudioPlayerState
@@ -111,6 +112,8 @@ internal fun App(
     }
 
     val activeTab = tabs.getOrNull(activeTabIndex)
+    val currentTabs = rememberUpdatedState(tabs)
+    val currentActiveTabIndex = rememberUpdatedState(activeTabIndex)
 
     DisposableEffect(audioState.player) {
         audioState.player.setOnErrorListener(object : ErrorListener {
@@ -593,6 +596,54 @@ internal fun App(
         }
     }
 
+    fun copyTrackToPlaylist(targetIndex: Int, sourceTrack: Track) {
+        val latestTabs = currentTabs.value
+        val sourceTab = latestTabs.getOrNull(currentActiveTabIndex.value)
+        val targetTab = latestTabs.getOrNull(targetIndex)
+        if (sourceTab == null || targetTab == null) {
+            TrackDragLogger.logCopy(
+                sourceTrack,
+                targetIndex,
+                targetTab != null,
+                false,
+                "missing-source-or-target"
+            )
+            return
+        }
+        if (targetTab.id == sourceTab.id) {
+            TrackDragLogger.logCopy(sourceTrack, targetIndex,
+                targetFound = true,
+                copied = false,
+                reason = "same-playlist"
+            )
+            return
+        }
+        if (targetTab.tracks.any { it.path == sourceTrack.path }) {
+            TrackDragLogger.logCopy(sourceTrack, targetIndex,
+                targetFound = true,
+                copied = false,
+                reason = "duplicate-track"
+            )
+            return
+        }
+
+        val updatedTracks = targetTab.tracks + sourceTrack
+        tabs = latestTabs.toMutableList().also { updatedTabs ->
+            updatedTabs[targetIndex] = targetTab.copy(
+                folderPath = null,
+                filePath = updatedTracks.firstOrNull()?.path,
+                filePaths = updatedTracks.map { it.path },
+                tracks = updatedTracks
+            )
+        }
+        activeTabIndex = targetIndex
+        TrackDragLogger.logCopy(sourceTrack, targetIndex,
+            targetFound = true,
+            copied = true,
+            reason = "copied"
+        )
+    }
+
     val tabsDropHandler = rememberUpdatedState(newValue = { media: DroppedMedia ->
         val droppedFolders = media.files.filter { it.isDirectory }
         droppedFolders.asReversed().forEach { addTabFromFile(it, addToStart = true) }
@@ -714,6 +765,7 @@ internal fun App(
                 }
             }
         },
+        onTrackCopy = ::copyTrackToPlaylist,
         onTrackClick = ::playTrack,
         onTrackRemove = ::removeTrackFromActivePlaylist,
         isRecording = recordingJob?.isActive == true,

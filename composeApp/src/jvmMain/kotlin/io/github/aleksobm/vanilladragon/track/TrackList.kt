@@ -4,19 +4,27 @@
 package io.github.aleksobm.vanilladragon.track
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalComposeUiApi::class)
@@ -25,9 +33,15 @@ fun TrackList(
     tracks: List<Track>,
     selectedTrack: Track?,
     onTrackClick: (Track) -> Unit,
-    onTrackRemove: (Track) -> Unit
+    onTrackRemove: (Track) -> Unit,
+    onTrackDragStart: (Track, Offset) -> Unit,
+    onTrackDrag: (Offset) -> Unit,
+    onTrackDragEnd: (Offset) -> Unit
 ) {
     val listState = rememberLazyListState()
+    val currentOnTrackDragStart = rememberUpdatedState(onTrackDragStart)
+    val currentOnTrackDrag = rememberUpdatedState(onTrackDrag)
+    val currentOnTrackDragEnd = rememberUpdatedState(onTrackDragEnd)
     val tracksByFolder = tracks.groupBy { it.folderKey }
 
     LaunchedEffect(selectedTrack?.path, tracks) {
@@ -72,16 +86,54 @@ fun TrackList(
             }
             items(items = folderTracks, key = { it.path }) { track ->
                 var isHovered by remember(track.path) { mutableStateOf(false) }
+                var rowCoordinates by remember(track.path) {
+                    mutableStateOf<LayoutCoordinates?>(null)
+                }
                 val isSelected = selectedTrack?.path == track.path
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .onGloballyPositioned { rowCoordinates = it }
+                        .pointerInput(track.path) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                val origin = rowCoordinates?.positionInWindow() ?: Offset.Zero
+                                var lastPosition = down.position
+                                currentOnTrackDragStart.value(track, origin + lastPosition)
+
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull()
+                                        ?: break
+                                    lastPosition = change.position
+                                    TrackDragLogger.logMove(track, origin + lastPosition)
+                                    currentOnTrackDrag.value(origin + lastPosition)
+                                    change.consume()
+                                    if (!change.pressed) {
+                                    currentOnTrackDragEnd.value(origin + lastPosition)
+                                        break
+                                    }
+                                }
+                            }
+                        }
                         .clickable { onTrackClick(track) }
                         .onPointerEvent(PointerEventType.Enter) { isHovered = true }
                         .onPointerEvent(PointerEventType.Exit) { isHovered = false }
                         .padding(vertical = 2.dp, horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.DragHandle,
+                            contentDescription = "Drag track to another playlist",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                     Text(
                         text = track.name,
                         modifier = Modifier

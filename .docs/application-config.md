@@ -62,6 +62,7 @@ usually do not need to be changed during normal application use.
 | Parameter | Default | Description |
 |---|---:|---|
 | `logging.tabMovement` | `true` | Enables diagnostic tab movement logging. The log is written to `~/Vanilla Dragon/tab-movement.log`. |
+| `logging.trackDrag` | `false` | Enables track drag diagnostics. The log is written to `~/Vanilla Dragon/track-drag.log`. |
 
 ### `tabs`
 
@@ -84,6 +85,7 @@ Complete additional settings example:
 ```yaml
 logging:
   tabMovement: false
+  trackDrag: false
 tabs:
   allowMoveLeft: true
   allowMoveRight: true

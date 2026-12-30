@@ -23,6 +23,8 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.pointer.*
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -47,6 +49,7 @@ fun PlaylistTabs(
     onTabClosed: (Int) -> Unit,
     onTabRenamed: (Int, String) -> Unit,
     onTabMoved: (Int, Int) -> Unit,
+    onTabBoundsChanged: (Int, androidx.compose.ui.geometry.Rect) -> Unit,
     tabMovementConfig: TabMovementConfig = TabMovementConfig()
 ) {
     if (tabs.isEmpty()) return
@@ -266,6 +269,9 @@ fun PlaylistTabs(
                                 else MaterialTheme.colorScheme.outline,
                                 shape = tabShape
                             )
+                            .onGloballyPositioned { coordinates ->
+                                onTabBoundsChanged(tabIndex, coordinates.boundsInWindow())
+                            }
                             .clickable { onTabSelected(tabIndex) }
                             .pointerHoverIcon(PointerIcon.Hand)
                             .pointerInput(tab.id) {
@@ -526,7 +532,7 @@ fun PlaylistTabs(
                                                 details = "reason=$reason"
                                             )
                                         }
-                                        val resolvedItem = item ?: return@launch
+                                        val resolvedItem = item
 
                                         val targetPosition =
                                             viewport.viewportStartOffset + offset
@@ -543,7 +549,7 @@ fun PlaylistTabs(
                                             } ?: 0L
                                         val durationNanos = max(
                                             configuredDurationNanos,
-                                            speedLimitedDurationNanos.toLong()
+                                            speedLimitedDurationNanos
                                         )
                                         val startNanos = System.nanoTime()
                                         var previousProgress = 0f
