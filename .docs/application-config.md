@@ -63,6 +63,8 @@ usually do not need to be changed during normal application use.
 |---|---:|---|
 | `logging.tabMovement` | `true` | Enables diagnostic tab movement logging. The log is written to `~/Vanilla Dragon/tab-movement.log`. |
 | `logging.trackDrag` | `false` | Enables track drag diagnostics. The log is written to `~/Vanilla Dragon/track-drag.log`. |
+| `logging.trackPlayback` | `false` | Enables track selection and playback diagnostics. The log is written to `~/Vanilla Dragon/track-playback.log`. |
+| `logging.audioPlaybackErrors` | `false` | Enables local audio playback error logging. The log is written to `~/Vanilla Dragon/audio-playback-errors.log`. |
 
 ### `tabs`
 
@@ -86,6 +88,8 @@ Complete additional settings example:
 logging:
   tabMovement: false
   trackDrag: false
+  trackPlayback: false
+  audioPlaybackErrors: false
 tabs:
   allowMoveLeft: true
   allowMoveRight: true

@@ -6,8 +6,10 @@ recording:
   ffmpegPath: ffmpeg
   format: flac
 logging:
-  tabMovement: true
+  tabMovement: false
   trackDrag: false
+  trackPlayback: false
+  audioPlaybackErrors: false
   radioStreamDiagnostics: false
 tabs:
   allowMoveLeft: true

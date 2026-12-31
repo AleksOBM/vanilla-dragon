@@ -30,6 +30,8 @@ import io.github.aleksobm.vanilladragon.tabs.TabMovementLogger
 import io.github.aleksobm.vanilladragon.theme.isSystemDarkTheme
 import io.github.aleksobm.vanilladragon.theme.ThemeMode
 import io.github.aleksobm.vanilladragon.track.TrackDragLogger
+import io.github.aleksobm.vanilladragon.track.TrackPlaybackLogger
+import io.github.aleksobm.vanilladragon.track.AudioPlaybackErrorLogger
 import io.github.aleksobm.vanilladragon.tray.AwtTrayController
 import io.github.aleksobm.vanilladragon.tray.FallbackTrayController
 import io.github.aleksobm.vanilladragon.tray.TrayPlaybackActions
@@ -127,6 +129,8 @@ fun main() = application {
         ApplicationConfigLoader.load().also { config ->
             TabMovementLogger.configure(config.tabMovementLoggingEnabled)
             TrackDragLogger.configure(config.trackDragLoggingEnabled)
+            TrackPlaybackLogger.configure(config.trackPlaybackLoggingEnabled)
+            AudioPlaybackErrorLogger.configure(config.audioPlaybackErrorLoggingEnabled)
             RadioStreamLogger.configure(config.radioStreamDiagnosticsEnabled)
         }
     }

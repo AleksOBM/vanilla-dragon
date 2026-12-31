@@ -99,6 +99,8 @@ object ApplicationConfigLoader {
             theme = ThemeConfig.fromYaml(this["theme"] ?: "system"),
             tabMovementLoggingEnabled = logging.boolean("tabMovement", true),
             trackDragLoggingEnabled = logging.boolean("trackDrag", false),
+            trackPlaybackLoggingEnabled = logging.boolean("trackPlayback", false),
+            audioPlaybackErrorLoggingEnabled = logging.boolean("audioPlaybackErrors", false),
             radioStreamDiagnosticsEnabled = logging.boolean("radioStreamDiagnostics", false),
             radio = RadioStreamConfig(
                 cacheDuration = radio.long("streamCacheSeconds", 3)
@@ -148,6 +150,14 @@ object ApplicationConfigLoader {
             trackDragLoggingEnabled = logging.boolean(
                 "trackDrag",
                 trackDragLoggingEnabled
+            ),
+            trackPlaybackLoggingEnabled = logging.boolean(
+                "trackPlayback",
+                trackPlaybackLoggingEnabled
+            ),
+            audioPlaybackErrorLoggingEnabled = logging.boolean(
+                "audioPlaybackErrors",
+                audioPlaybackErrorLoggingEnabled
             ),
             // Radio diagnostics are admin-controlled and cannot be enabled by user YAML.
             radioStreamDiagnosticsEnabled = radioStreamDiagnosticsEnabled,

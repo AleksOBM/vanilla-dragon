@@ -6,6 +6,13 @@
 - Create playlists by dropping media onto the tabs area.
 - Add media to the active playlist by dropping it onto the track list.
 - Copy tracks between playlists by dragging a track row onto another playlist tab.
+- Track drag previews appear only after the pointer moves beyond the click threshold.
+- Selecting a track stops the previous track without advancing to an unrelated next track.
+- A track that stops before its duration is known is not treated as normally completed.
+- Missing audio files do not interrupt the currently playing track.
+- Missing files are skipped during automatic playback transitions.
+- Missing-track search stops at the end of the playlist without wrapping around.
+- Seeking waits for a recovering audio player instead of failing while duration is unavailable.
 - Select an existing track and scroll it into view.
 - Reorder playlist tabs by dragging them.
 - Automatically scroll to newly created playlist tabs.

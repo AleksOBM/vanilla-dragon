@@ -16,7 +16,9 @@ import io.github.aleksobm.vanilladragon.radio.RadioStreamLogger
 import io.github.aleksobm.vanilladragon.tabs.*
 import io.github.aleksobm.vanilladragon.tray.TrayPlaybackActions
 import io.github.aleksobm.vanilladragon.track.Track
+import io.github.aleksobm.vanilladragon.track.AudioPlaybackErrorLogger
 import io.github.aleksobm.vanilladragon.track.TrackDragLogger
+import io.github.aleksobm.vanilladragon.track.TrackPlaybackLogger
 import io.github.aleksobm.vanilladragon.track.audioExtensions
 import io.github.aleksobm.vanilladragon.track.loadTracksFromFolder
 import io.github.kdroidfilter.composemediaplayer.audio.AudioPlayerState
@@ -84,6 +86,7 @@ internal fun App(
     val isSeekingState = rememberUpdatedState(isSeeking)
     val awaitingTrackRestartState = rememberUpdatedState(awaitingTrackRestart)
     val isRadioTrackState = rememberUpdatedState(currentTrack?.streamUrl != null)
+    val currentTrackState = rememberUpdatedState(currentTrack)
 
     DisposableEffect(radioStreamCache) {
         onDispose { radioStreamCache.close() }
@@ -119,6 +122,13 @@ internal fun App(
         audioState.player.setOnErrorListener(object : ErrorListener {
             override fun onError(message: String?) {
                 RadioStreamLogger.log("PLAYER_ERROR", "message=$message")
+                val track = currentTrackState.value
+                if (track?.streamUrl == null && track != null) {
+                    AudioPlaybackErrorLogger.log(
+                        "PLAYER_ERROR",
+                        "path=${track.path}, message=${message ?: "unknown"}"
+                    )
+                }
                 if (!isRadioTrackState.value) {
                     playbackError =
                         "Unable to play this audio file. Please check that the file is accessible and not corrupted."
@@ -140,6 +150,11 @@ internal fun App(
     }
 
     fun stopPlayback() {
+        TrackPlaybackLogger.log(
+            "STOP_REQUEST",
+            "currentPath=${currentTrack?.path}, selectedPath=${selectedTrack?.path}, " +
+                    "generation=$playbackGeneration, playerState=${audioState.player.currentPlayerState()}"
+        )
         stopRecording()
         radioStreamCache.stop()
         radioPreloading = false
@@ -234,17 +249,39 @@ internal fun App(
     }.getOrDefault("")
 
     fun playTrack(track: Track) {
+        val previousPath = currentTrack?.path
+        val previousSelectedPath = selectedTrack?.path
+        TrackPlaybackLogger.log(
+            "PLAY_REQUEST",
+            "requestedPath=${track.path}, previousPath=$previousPath, " +
+                    "previousSelectedPath=$previousSelectedPath, generation=$playbackGeneration, " +
+                    "playerState=${audioState.player.currentPlayerState()}"
+        )
+        if (track.streamUrl == null && !track.file.isFile) {
+            AudioPlaybackErrorLogger.log(
+                "MISSING_FILE",
+                "path=${track.path}, previousPath=$previousPath"
+            )
+            playbackError = "Audio file not found: ${track.path}"
+            return
+        }
         if (track.streamUrl != null) {
             RadioStreamLogger.log("PLAY_RADIO", "track=${track.path.hashCode()}")
         }
+        // Invalidate completion handling before stopping the previous player instance.
+        playbackGeneration++
+        cancelReconnect()
         stopRecording()
         runCatching { audioState.player.stop() }
         radioStreamCache.stop()
-        playbackGeneration++
-        cancelReconnect()
         val isSameTrack = currentTrack?.path == track.path
         currentTrack = track
         selectedTrack = track
+        TrackPlaybackLogger.log(
+            "PLAY_ASSIGNED",
+            "currentPath=${currentTrack?.path}, selectedPath=${selectedTrack?.path}, " +
+                    "generation=$playbackGeneration"
+        )
         sliderPosition = 0f
         if (!isSameTrack) {
             seekDuration = 0L
@@ -271,15 +308,36 @@ internal fun App(
         } else {
             runCatching { audioState.player.play(track.path) }
                 .onFailure {
+                    AudioPlaybackErrorLogger.log(
+                        "PLAY_FAILURE",
+                        "path=${track.path}, type=${it::class.simpleName}, " +
+                                "message=${it.message ?: "unknown"}"
+                    )
                     playbackError =
                         "Unable to play this audio file. Please check that the file is accessible and not corrupted."
                 }
         }
     }
 
+    fun isPlayableTrack(track: Track): Boolean {
+        if (track.streamUrl != null || track.file.isFile) return true
+        TrackPlaybackLogger.log(
+            "AUTO_SKIP_MISSING",
+            "path=${track.path}"
+        )
+        return false
+    }
+
     fun seekTrack(ms: Long) {
         val track = currentTrack ?: return
         val duration = if (seekDuration > 0) seekDuration else audioState.duration
+        if (duration <= 0L) {
+            AudioPlaybackErrorLogger.log(
+                "SEEK_IGNORED",
+                "path=${track.path}, requestedPosition=$ms, duration=$duration"
+            )
+            return
+        }
         val target = ms.coerceIn(0L, if (duration > 0) duration else ms)
         val wasPaused = audioState.player.currentPlayerState() == AudioPlayerState.PAUSED
 
@@ -287,21 +345,37 @@ internal fun App(
         isSeeking = true
 
         seekScope.launch {
-            if (track.path.substringAfterLast('.', "").lowercase() == "flac") {
-                audioState.player.stop()
-                audioState.player.play(track.path)
-                var attempts = 0
-                while (attempts < 30) {
+            val isFlac = track.path.substringAfterLast('.', "").lowercase() == "flac"
+
+            suspend fun awaitSeekReady(): Boolean {
+                // Some FLAC files briefly lose their duration while the player is recovering.
+                repeat(150) {
                     val state = audioState.player.currentPlayerState()
                     val durationReady = audioState.player.currentDuration()?.let { it > 0 } == true
                     if ((state == AudioPlayerState.PLAYING || state == AudioPlayerState.PAUSED) &&
                         durationReady
                     ) {
-                        break
+                        return true
                     }
                     delay(100.milliseconds)
-                    attempts++
                 }
+                return false
+            }
+
+            if (isFlac && audioState.player.currentPlayerState() == AudioPlayerState.IDLE) {
+                // Restart only when the player is actually idle; keep active playback intact.
+                audioState.player.play(track.path)
+            }
+            if (!awaitSeekReady()) {
+                AudioPlaybackErrorLogger.log(
+                    "SEEK_IGNORED",
+                    "path=${track.path}, requestedPosition=$target, reason=player-not-ready"
+                )
+                isSeeking = false
+                return@launch
+            }
+
+            if (isFlac) {
                 audioState.player.seekTo(target)
                 delay(80.milliseconds)
                 audioState.player.seekTo(target)
@@ -328,13 +402,19 @@ internal fun App(
         }
         val tracks = activeTab?.tracks ?: return
         if (playbackMode == PlaybackMode.SHUFFLE) {
-            val candidates = tracks.filter { it.path != currentTrack?.path }.ifEmpty { tracks }
+            val candidates = tracks
+                .filter { it.path != currentTrack?.path }
+                .filter(::isPlayableTrack)
+                .ifEmpty { tracks.filter(::isPlayableTrack) }
             candidates.randomOrNull()?.let(::playTrack)
             return
         }
         val currentIndex = tracks.indexOfFirst { it.path == currentTrack?.path }
-        if (currentIndex != -1 && currentIndex < tracks.size - 1) {
-            playTrack(tracks[currentIndex + 1])
+        if (currentIndex != -1) {
+            val nextTrack = tracks
+                .drop(currentIndex + 1)
+                .firstOrNull(::isPlayableTrack)
+            nextTrack?.let(::playTrack)
         }
     }
 
@@ -357,6 +437,8 @@ internal fun App(
         manuallyStopped,
         playbackGeneration
     ) {
+        val effectGeneration = playbackGeneration
+        val effectTrackPath = currentTrack?.path
         var playbackStarted = false
         var endHandled = false
         var lastRadioPosition: Long? = null
@@ -376,6 +458,14 @@ internal fun App(
 
             if (state != lastLoggedPlayerState) {
                 RadioStreamLogger.log("PLAYER_STATE", "state=$state")
+                TrackPlaybackLogger.log(
+                    "PLAYER_STATE",
+                    "state=$state, currentPath=${currentTrack?.path}, " +
+                            "effectTrackPath=$effectTrackPath, generation=$playbackGeneration, " +
+                            "effectGeneration=$effectGeneration, manuallyStopped=$manuallyStopped, " +
+                            "playbackStarted=$playbackStarted, position=$position, duration=$duration, " +
+                            "selectedPath=${selectedTrack?.path}"
+                )
                 lastLoggedPlayerState = state
             }
 
@@ -464,10 +554,34 @@ internal fun App(
 
             // A seek near the end is not completion; advance only after the player becomes idle.
             val playbackFinished =
-                state == AudioPlayerState.IDLE && playbackStarted && !isSeekingState.value
+                state == AudioPlayerState.IDLE &&
+                        playbackStarted &&
+                        !isSeekingState.value &&
+                        duration > 0L &&
+                        position >= (duration - 1_000L).coerceAtLeast(0L)
+            if (!isRadio && state == AudioPlayerState.IDLE && playbackStarted &&
+                !endHandled && !isSeekingState.value && duration <= 0L
+            ) {
+                TrackPlaybackLogger.log(
+                    "COMPLETION_IGNORED",
+                    "currentPath=${currentTrack?.path}, position=$position, duration=$duration, " +
+                            "generation=$playbackGeneration, effectGeneration=$effectGeneration"
+                )
+            }
+            if (!isRadio && playbackFinished && !endHandled) {
+                TrackPlaybackLogger.log(
+                    "COMPLETION_CHECK",
+                    "currentPath=${currentTrack?.path}, effectTrackPath=$effectTrackPath, " +
+                            "generation=$playbackGeneration, effectGeneration=$effectGeneration, " +
+                            "manuallyStopped=$manuallyStopped, currentMatchesEffect=" +
+                            (currentTrack?.path == effectTrackPath)
+                )
+            }
             // A lost radio connection must not advance the playlist like a finished file.
             if (!isRadio && !manuallyStopped && playbackStarted && !endHandled &&
-                playbackFinished
+                playbackFinished &&
+                effectGeneration == playbackGeneration &&
+                currentTrack?.path == effectTrackPath
             ) {
                 endHandled = true
                 val tracks = activeTab?.tracks.orEmpty()
@@ -475,13 +589,24 @@ internal fun App(
                 val nextTrack = when {
                     playbackMode == PlaybackMode.REPEAT_TRACK -> currentTrack
                     playbackMode == PlaybackMode.SHUFFLE ->
-                        tracks.filter { it.path != currentTrack?.path }.ifEmpty { tracks }.randomOrNull()
+                        tracks
+                            .filter { it.path != currentTrack?.path }
+                            .filter(::isPlayableTrack)
+                            .ifEmpty { tracks.filter(::isPlayableTrack) }
+                            .randomOrNull()
 
-                    currentIndex >= 0 && currentIndex < tracks.lastIndex -> tracks[currentIndex + 1]
-                    playbackMode == PlaybackMode.REPEAT_PLAYLIST -> tracks.firstOrNull()
+                    currentIndex >= 0 -> tracks
+                        .drop(currentIndex + 1)
+                        .firstOrNull(::isPlayableTrack)
+
                     else -> null
                 }
                 if (nextTrack != null) {
+                    TrackPlaybackLogger.log(
+                        "AUTO_ADVANCE",
+                        "fromPath=${currentTrack?.path}, toPath=${nextTrack.path}, " +
+                                "mode=$playbackMode, generation=$playbackGeneration"
+                    )
                     playbackStarted = false
                     if (playbackMode == PlaybackMode.REPEAT_TRACK) {
                         sliderPosition = 0f
@@ -551,13 +676,10 @@ internal fun App(
 
         val tracks = tab.tracks.toMutableList()
         val paths = tracks.mapTo(mutableSetOf()) { it.path }
-        var existingTrack: Track? = null
         for (droppedTrack in droppedTracks) {
             val path = droppedTrack.path
             val duplicateIndex = tracks.indexOfFirst { it.path == path }
-            if (duplicateIndex >= 0) {
-                if (existingTrack == null) existingTrack = tracks[duplicateIndex]
-            } else if (paths.add(path)) {
+            if (duplicateIndex < 0 && paths.add(path)) {
                 tracks += droppedTrack
             }
         }
@@ -570,10 +692,6 @@ internal fun App(
                 tracks = tracks
             )
             tabs = tabs.toMutableList().also { it[activeTabIndex] = updatedTab }
-        }
-        // Keep the playback cursor when adding duplicates to another playlist.
-        if (currentTrack == null) {
-            existingTrack?.let { selectedTrack = it }
         }
         return true
     }

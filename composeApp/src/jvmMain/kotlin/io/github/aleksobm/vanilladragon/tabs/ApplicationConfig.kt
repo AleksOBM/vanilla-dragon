@@ -13,6 +13,8 @@ data class ApplicationConfig(
     val theme: ThemeConfig = ThemeConfig(),
     val tabMovementLoggingEnabled: Boolean = true,
     val trackDragLoggingEnabled: Boolean = false,
+    val trackPlaybackLoggingEnabled: Boolean = false,
+    val audioPlaybackErrorLoggingEnabled: Boolean = false,
     val radioStreamDiagnosticsEnabled: Boolean = false,
     val tabMovement: TabMovementConfig = TabMovementConfig(),
     val radio: RadioStreamConfig = RadioStreamConfig(),

@@ -98,19 +98,30 @@ fun TrackList(
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
                                 val origin = rowCoordinates?.positionInWindow() ?: Offset.Zero
-                                var lastPosition = down.position
-                                currentOnTrackDragStart.value(track, origin + lastPosition)
+                                var lastPosition: Offset
+                                var isDragging = false
 
                                 while (true) {
                                     val event = awaitPointerEvent()
                                     val change = event.changes.firstOrNull()
                                         ?: break
                                     lastPosition = change.position
-                                    TrackDragLogger.logMove(track, origin + lastPosition)
-                                    currentOnTrackDrag.value(origin + lastPosition)
-                                    change.consume()
+                                    if (!isDragging &&
+                                        (change.position - down.position).getDistance() >= viewConfiguration.touchSlop
+                                    ) {
+                                        // Start the preview only after the pointer leaves the click slop.
+                                        isDragging = true
+                                        currentOnTrackDragStart.value(track, origin + down.position)
+                                    }
+                                    if (isDragging) {
+                                        TrackDragLogger.logMove(track, origin + lastPosition)
+                                        currentOnTrackDrag.value(origin + lastPosition)
+                                        change.consume()
+                                    }
                                     if (!change.pressed) {
-                                    currentOnTrackDragEnd.value(origin + lastPosition)
+                                        if (isDragging) {
+                                            currentOnTrackDragEnd.value(origin + lastPosition)
+                                        }
                                         break
                                     }
                                 }
